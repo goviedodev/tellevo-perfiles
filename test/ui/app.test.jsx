@@ -10,7 +10,10 @@ import { instalarGoogleFalso, desinstalarGoogleFalso } from "./doble-de-google.j
 const CATALOGOS = {
   bancos: [{ id: 1, nombre_corto: "ESTADO", nombre_largo: "Estado" }],
   tiposCuenta: [{ id: 3, nombre: "Cuenta Rut", descripcion: "Cuenta Rut" }],
-  empresas: [{ id: 1, nombre: "Te Llevo", dominio: "@tellevoapp.cl" }],
+  empresas: [
+    { id: 1, nombre: "Te Llevo", dominio: "@tellevoapp.cl" },
+    { id: 82, nombre: "Universidad San Sebastian", dominio: "@uss.cl" },
+  ],
   snapshot: { origen: "asus", fecha: "2026-09-13" },
 };
 
@@ -47,7 +50,7 @@ function servirApi({ claveGoogleMaps = "clave", perfiles = PERFILES } = {}) {
     const cuerpo = ruta.startsWith("/api/catalogos")
       ? CATALOGOS
       : ruta.startsWith("/api/configuracion")
-        ? { instalacion: "notebook-terreno", claveGoogleMaps }
+        ? { instalacion: "notebook-terreno", claveGoogleMaps, empresaPorDefecto: 82 }
         : ruta === "/api/perfiles"
           ? { perfiles }
           : DETALLE;
@@ -82,6 +85,8 @@ describe("Pantalla de inicio", () => {
 
     await usuario.click(await screen.findByRole("button", { name: "Capturar conductor" }));
     expect(screen.getByRole("heading", { name: "Perfil de conductor" })).toBeInTheDocument();
+    // La empresa por defecto llega desde la configuración del servidor.
+    expect(screen.getByLabelText("Empresa")).toHaveValue("82");
 
     await usuario.click(screen.getByRole("button", { name: "← Volver" }));
     await usuario.click(screen.getByRole("button", { name: "Capturar pasajero" }));

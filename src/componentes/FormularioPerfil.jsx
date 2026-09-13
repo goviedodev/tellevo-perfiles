@@ -8,8 +8,21 @@ import CampoTexto from "./CampoTexto.jsx";
 import CampoSelector from "./CampoSelector.jsx";
 import BloqueTramos from "./BloqueTramos.jsx";
 
-export default function FormularioPerfil({ tipoPerfil, catalogos, claveGoogleMaps, alVolver }) {
-  const formulario = usarFormularioPerfil(tipoPerfil);
+export default function FormularioPerfil({
+  tipoPerfil,
+  catalogos,
+  claveGoogleMaps,
+  empresaPorDefecto,
+  alVolver,
+}) {
+  // Solo se preselecciona si la empresa existe en el catálogo de esta
+  // instalación: elegir un id que no está en la lista dejaría el selector en
+  // blanco sin explicación.
+  const empresaInicial = catalogos.empresas.some((e) => e.id === empresaPorDefecto)
+    ? empresaPorDefecto
+    : "";
+
+  const formulario = usarFormularioPerfil(tipoPerfil, empresaInicial);
   const esConductor = tipoPerfil === "conductor";
 
   const empresas = catalogos.empresas.map((empresa) => ({

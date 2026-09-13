@@ -58,6 +58,7 @@ npm start
 |---|---|---|
 | `CAPTURA_GOOGLE_MAPS_API_KEY` | Clave de Google Maps con Places. **Sin ella no se puede capturar.** | - |
 | `CAPTURA_INSTALACION` | Etiqueta de esta máquina. Queda en cada registro. | `sin-etiqueta` |
+| `CAPTURA_EMPRESA_POR_DEFECTO` | Empresa que el formulario trae ya elegida. | `82` (Universidad San Sebastián) |
 | `CAPTURA_DB_PATH` | Dónde vive el archivo SQLite. | `datos/captura.db` |
 | `CAPTURA_PORT` | Puerto. | `4500` |
 | `CAPTURA_HOST` | Interfaz de escucha. | `127.0.0.1` |
@@ -100,13 +101,22 @@ sqlite3 datos/captura.db "SELECT name, lastname, email, celular FROM usuario_emp
    (el destino de la ida es el origen de la vuelta) y se puede cambiar.
 4. Guarda. **Ver capturados** muestra todo lo que lleva esta instalación.
 
-### Dos reglas que conviene saber de antemano
+### Reglas que conviene saber de antemano
 
+- **La empresa viene elegida** (Universidad San Sebastián, configurable) y se queda elegida después de
+  guardar, porque una jornada suele ser de una sola empresa. Se puede cambiar.
 - **Solo direcciones con número de calle.** Una calle sin numeración no permite guardar. Hay que
   elegir la dirección de la lista de sugerencias: si se escribe encima sin volver a elegir, el campo
   pierde su coordenada y vuelve a pedir que se seleccione.
+- **Cada campo de dirección tiene su botón "Borrar"**, que lo vacía de una vez y deja el cursor listo
+  para escribir de nuevo.
 - **Banco Estado + Cuenta Rut** llena el número de cuenta con el RUT sin puntos ni dígito
   verificador, y ese es el valor que se guarda aunque se escriba otro a mano.
+- **Email y celular no se pueden repetir.** Al guardar se comprueban contra la base y, si alguno ya
+  está, el perfil se rechaza. Un RUT repetido solo avisa, sin bloquear.
+
+  Esa comprobación es contra **esta** instalación. Si el celular ya existe en la base real de Tellevo,
+  eso recién se detecta al volcar: este proyecto no puede consultarla.
 
 ## Los catálogos son una foto con fecha
 

@@ -60,6 +60,7 @@ export default function App() {
           tipoPerfil={pantalla}
           catalogos={catalogos}
           claveGoogleMaps={configuracion.claveGoogleMaps}
+          empresaPorDefecto={configuracion.empresaPorDefecto}
           alVolver={volver}
         />
       )}

@@ -15,16 +15,20 @@ const CATALOGOS = {
     { id: 1, nombre: "Corriente", descripcion: "Cuenta Corriente" },
     { id: 3, nombre: "Cuenta Rut", descripcion: "Cuenta Rut" },
   ],
-  empresas: [{ id: 1, nombre: "Te Llevo", dominio: "@tellevoapp.cl" }],
+  empresas: [
+    { id: 1, nombre: "Te Llevo", dominio: "@tellevoapp.cl" },
+    { id: 82, nombre: "Universidad San Sebastian", dominio: "@uss.cl" },
+  ],
   snapshot: { origen: "asus", fecha: "2026-09-13" },
 };
 
-function montar(tipoPerfil) {
+function montar(tipoPerfil, empresaPorDefecto = 82) {
   render(
     <FormularioPerfil
       tipoPerfil={tipoPerfil}
       catalogos={CATALOGOS}
       claveGoogleMaps="clave"
+      empresaPorDefecto={empresaPorDefecto}
       alVolver={vi.fn()}
     />,
   );
@@ -63,6 +67,46 @@ describe("Formulario de perfil", () => {
     expect(screen.queryByLabelText("Tipo de cuenta")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Número de cuenta")).not.toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  test("Universidad San Sebastián viene elegida de entrada en los dos formularios", () => {
+    for (const tipo of ["conductor", "pasajero"]) {
+      montar(tipo);
+      expect(screen.getByLabelText("Empresa")).toHaveValue("82");
+      expect(screen.getByLabelText("Empresa")).toHaveDisplayValue("Universidad San Sebastian");
+      document.body.innerHTML = "";
+    }
+  });
+
+  test("la empresa preelegida se puede cambiar", async () => {
+    const usuario = userEvent.setup();
+    montar("pasajero");
+
+    await usuario.selectOptions(screen.getByLabelText("Empresa"), "1");
+
+    expect(screen.getByLabelText("Empresa")).toHaveValue("1");
+  });
+
+  test("una empresa por defecto que no está en el catálogo deja el selector vacío", () => {
+    montar("pasajero", 9999);
+    expect(screen.getByLabelText("Empresa")).toHaveValue("");
+  });
+
+  test("tras guardar, la empresa vuelve a quedar elegida para la persona siguiente", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ uuid: "abc", advertencias: [] }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await screen.findByText("Perfil guardado.");
+    expect(screen.getByLabelText("Email")).toHaveValue("");
+    expect(screen.getByLabelText("Empresa")).toHaveValue("82");
   });
 
   test("los dos formularios piden email, empresa y celular", () => {
@@ -152,7 +196,6 @@ describe("Formulario de perfil", () => {
     await usuario.type(screen.getByLabelText("Nombre"), "Luis");
     await usuario.type(screen.getByLabelText("Apellido"), "Soto");
     await usuario.type(screen.getByLabelText("Celular"), "912345678");
-    await usuario.selectOptions(screen.getByLabelText("Empresa"), "1");
 
     await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
 
@@ -188,7 +231,6 @@ async function completarPasajero(usuario, google) {
   await usuario.type(screen.getByLabelText("Nombre"), "Luis");
   await usuario.type(screen.getByLabelText("Apellido"), "Soto");
   await usuario.type(screen.getByLabelText("Celular"), "912345678");
-  await usuario.selectOptions(screen.getByLabelText("Empresa"), "1");
 
   await waitFor(() => expect(google.instancias.length).toBeGreaterThanOrEqual(2));
   google.elegirEn("ida-origen", lugarFalso("Casa 100"));

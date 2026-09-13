@@ -36,3 +36,18 @@ test("por defecto se escucha solo en local", () => {
 test("la configuración se puede abrir a la red explícitamente", () => {
   assert.equal(leerConfiguracion({ CAPTURA_HOST: "0.0.0.0" }).host, "0.0.0.0");
 });
+
+test("la empresa por defecto es Universidad San Sebastián", () => {
+  assert.equal(leerConfiguracion({}).empresaPorDefecto, 82);
+});
+
+test("la empresa por defecto se puede cambiar por configuración", () => {
+  assert.equal(
+    leerConfiguracion({ CAPTURA_EMPRESA_POR_DEFECTO: "30" }).empresaPorDefecto,
+    30,
+  );
+});
+
+test("una empresa por defecto no numérica cae en la de siempre", () => {
+  assert.equal(leerConfiguracion({ CAPTURA_EMPRESA_POR_DEFECTO: "ninguna" }).empresaPorDefecto, 82);
+});

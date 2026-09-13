@@ -51,6 +51,16 @@ atado a un nodo muerto y **deja de emitir sin ningún error visible**. Por eso e
 `CampoDireccion` es controlado y su nodo estable, y `BloqueTramos` le pasa un `key` por campo para
 que al cambiar de pestaña se remonte entero. Ya se rompió una vez durante el desarrollo.
 
+### 7. Email y celular rechazan; el RUT solo avisa
+
+Los dos primeros identifican a la persona: repetidos son la misma cargada dos veces. Un RUT repetido
+puede ser un tipeo que el operador quiere mirar, y bloquearlo lo deja atascado con alguien enfrente.
+
+Las dos comprobaciones corren juntas y devuelven sus errores en la misma respuesta.
+
+Ojo: la unicidad es **local**. Un celular que ya exista en `tellevoappdb` solo lo detectará el volcado,
+donde `core-empresas` responde `CELULAR_DUPLICADO`.
+
 ## Comandos
 
 | Qué | Comando |

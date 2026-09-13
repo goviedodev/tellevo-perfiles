@@ -75,6 +75,12 @@ ${B}CONFIGURACION (archivo .env)${N}
                                 qué notebook vino cada persona cuando se junten los
                                 archivos de varias. Ponle uno de verdad.
 
+  CAPTURA_EMPRESA_POR_DEFECTO   Empresa que el formulario trae ya elegida, y que
+                                sigue elegida después de guardar cada persona.
+                                Una jornada suele ser de una sola empresa, así que
+                                esto ahorra dos interacciones por cada inscrito.
+                                Por defecto 82: Universidad San Sebastián.
+
   CAPTURA_DB_PATH               Dónde vive el archivo de la jornada.
                                 Por defecto: datos/captura.db
 
@@ -98,14 +104,25 @@ ${B}EL ARCHIVO DE LA JORNADA${N}
 
       sqlite3 datos/captura.db "SELECT name, lastname, email FROM usuario_empresa_capturado;"
 
-${B}DOS REGLAS QUE CONVIENE SABER ANTES DE EMPEZAR${N}
+${B}REGLAS QUE CONVIENE SABER ANTES DE EMPEZAR${N}
+
+  La empresa viene elegida y se queda elegida después de guardar. Se puede cambiar.
 
   Solo direcciones con número de calle. Una calle sin numeración no deja guardar, y
   hay que elegir la dirección de la lista de sugerencias: si se escribe encima sin
   volver a elegir, el campo pierde su coordenada y vuelve a pedirla.
 
+  Cada campo de dirección tiene su botón "Borrar", que lo vacía de una vez y deja el
+  cursor listo para escribir de nuevo.
+
   Banco Estado + Cuenta Rut llena el número de cuenta con el RUT sin puntos ni
   dígito verificador, y ese es el valor que se guarda aunque se escriba otro.
+
+  Email y celular no se pueden repetir: al guardar se comprueban contra la base y, si
+  alguno ya está, el perfil se rechaza. Un RUT repetido solo avisa.
+
+  Esa comprobación es contra ESTA instalación. Si el celular ya existe en la base real
+  de Tellevo, se detectará recién al volcar: este proyecto no puede consultarla.
 
 ${B}LOS CATALOGOS SON UNA FOTO CON FECHA${N}
 

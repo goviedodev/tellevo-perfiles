@@ -133,6 +133,66 @@ legend {
   border-color: var(--alerta);
 }
 
+/* Campo de dirección con su botón de borrar al lado.
+   El botón es grande a propósito: se usa a diario, con trackpad, muchas veces
+   por jornada, y a menudo apurado con alguien esperando enfrente. */
+.campo-con-borrar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.campo-con-borrar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.borrar {
+  flex: 0 0 auto;
+  min-width: 6.5rem;
+  min-height: 3rem;
+  padding: 0 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--alerta);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.borrar:hover:not(:disabled) {
+  background: var(--alerta-suave);
+  border-color: var(--alerta);
+}
+
+.borrar:active:not(:disabled) {
+  background: var(--alerta);
+  border-color: var(--alerta);
+  color: #fff;
+}
+
+.borrar:focus-visible {
+  outline: 2px solid var(--alerta);
+  outline-offset: 1px;
+}
+
+.borrar:disabled {
+  color: var(--tinta-suave);
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 480px) {
+  .borrar {
+    min-width: 5rem;
+    padding: 0 0.75rem;
+  }
+}
+
 .ayuda,
 .aviso-suave {
   color: var(--tinta-suave);

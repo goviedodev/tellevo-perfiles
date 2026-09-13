@@ -8,7 +8,12 @@ import { validarPerfil, resolverNumeroCuenta } from "../compartido/validacion-pe
 import { validarTramos } from "../compartido/validacion-direcciones.js";
 import { TIPOS_PERFIL } from "../compartido/constantes.js";
 import { existeEnCatalogo } from "./bd/catalogos.js";
-import { guardarPerfil, emailYaCapturado, buscarAdvertencias } from "./bd/perfiles.js";
+import {
+  guardarPerfil,
+  emailYaCapturado,
+  celularYaCapturado,
+  buscarAdvertencias,
+} from "./bd/perfiles.js";
 
 /**
  * @returns {{ok: true, uuid: string, advertencias: string[]}
@@ -30,17 +35,28 @@ export function altaDePerfil(bd, { tipoPerfil, perfil = {}, tramos = {} }, insta
 
   if (errores.length > 0) return { ok: false, errores };
 
+  // Email y celular identifican a la persona: si ya están, es la misma cargada
+  // dos veces. Se comprueban juntos para que el operador vea de una sola vez
+  // todo lo que tiene que corregir.
+  const duplicados = [];
+
   if (emailYaCapturado(bd, perfil.email)) {
-    return {
-      ok: false,
-      errores: [
-        { campo: "email", mensaje: "Ese email ya fue registrado en esta instalación." },
-      ],
-    };
+    duplicados.push({
+      campo: "email",
+      mensaje: "Ese email ya fue registrado en esta instalación.",
+    });
   }
 
+  if (celularYaCapturado(bd, perfil.celular)) {
+    duplicados.push({
+      campo: "celular",
+      mensaje: "Ese celular ya fue registrado en esta instalación.",
+    });
+  }
+
+  if (duplicados.length > 0) return { ok: false, errores: duplicados };
+
   const advertencias = buscarAdvertencias(bd, {
-    celular: perfil.celular,
     rut: tipoPerfil === "conductor" ? perfil.rut : null,
   });
 

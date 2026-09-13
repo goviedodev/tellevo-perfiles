@@ -51,8 +51,13 @@ export function indexarErrores(errores = []) {
   return mapa;
 }
 
-export function usarFormularioPerfil(tipoPerfil) {
-  const [perfil, setPerfil] = useState(PERFIL_INICIAL);
+/**
+ * @param {'conductor'|'pasajero'} tipoPerfil
+ * @param {number|string|null} empresaPorDefecto empresa que viene ya elegida
+ */
+export function usarFormularioPerfil(tipoPerfil, empresaPorDefecto = "") {
+  const inicial = { ...PERFIL_INICIAL, empresa_id: empresaPorDefecto ?? "" };
+  const [perfil, setPerfil] = useState(inicial);
   const [errores, setErrores] = useState({});
   const [erroresGenerales, setErroresGenerales] = useState([]);
   const [resultado, setResultado] = useState(null);
@@ -111,9 +116,11 @@ export function usarFormularioPerfil(tipoPerfil) {
     setErrores({});
     setErroresGenerales([]);
     setResultado(cuerpo);
-    setPerfil(PERFIL_INICIAL);
+    // Vuelve al estado inicial CON la empresa puesta: la siguiente persona de la
+    // jornada casi siempre es de la misma.
+    setPerfil({ ...PERFIL_INICIAL, empresa_id: empresaPorDefecto ?? "" });
     tramos.reiniciar();
-  }, [perfil, tipoPerfil, tramos]);
+  }, [perfil, tipoPerfil, tramos, empresaPorDefecto]);
 
   const limpiarResultado = useCallback(() => setResultado(null), []);
 

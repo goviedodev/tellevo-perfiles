@@ -90,22 +90,55 @@ export default function CampoDireccion({
     }
   }
 
+  /**
+   * Borrar deja el campo como recién montado: sin texto y sin coordenada.
+   *
+   * Limpiar solo el texto sería peor que no tener el botón: quedaría una
+   * coordenada huérfana de una dirección que ya no se ve en pantalla.
+   *
+   * El foco vuelve al campo porque quien borra es para escribir de nuevo, y en
+   * una jornada de captura ese clic extra se paga una y otra vez.
+   */
+  function alBorrar() {
+    textoConfirmado.current = "";
+    alCambiar(null);
+    referenciaInput.current?.focus();
+  }
+
   const sinNumeracion = valor?.tieneNumeracion === false;
+  const hayTexto = (valor?.direccion ?? "") !== "";
 
   return (
     <div className="campo">
       <label htmlFor={identificador}>{etiqueta}</label>
-      <input
-        id={identificador}
-        ref={referenciaInput}
-        type="text"
-        autoComplete="off"
-        value={valor?.direccion ?? ""}
-        onChange={alEscribir}
-        aria-invalid={Boolean(error) || sinNumeracion}
-        aria-describedby={error ? `${identificador}-error` : undefined}
-        placeholder="Calle y número"
-      />
+
+      <div className="campo-con-borrar">
+        <input
+          id={identificador}
+          ref={referenciaInput}
+          type="text"
+          autoComplete="off"
+          value={valor?.direccion ?? ""}
+          onChange={alEscribir}
+          aria-invalid={Boolean(error) || sinNumeracion}
+          aria-describedby={error ? `${identificador}-error` : undefined}
+          placeholder="Calle y número"
+        />
+
+        {/* Siempre presente, deshabilitado cuando no hay nada que borrar: un
+            botón que aparece y desaparece mueve el resto del formulario y se
+            falla el clic. */}
+        <button
+          type="button"
+          className="borrar"
+          onClick={alBorrar}
+          disabled={!hayTexto}
+          aria-label={`Borrar ${etiqueta.toLowerCase()}`}
+          title={`Borrar ${etiqueta.toLowerCase()}`}
+        >
+          Borrar
+        </button>
+      </div>
 
       {falloElSdk && (
         <p className="aviso" role="status">

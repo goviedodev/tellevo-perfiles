@@ -291,7 +291,7 @@ test("RUT repetido: advierte pero no bloquea", async () => {
   await s.cerrar();
 });
 
-test("celular repetido: advierte pero no bloquea", async () => {
+test("celular repetido: rechaza y no persiste", async () => {
   const bd = baseDePrueba();
   const s = await servidorDePrueba(bd);
 
@@ -307,8 +307,79 @@ test("celular repetido: advierte pero no bloquea", async () => {
     tramos: tramosValidos(),
   });
 
+  assert.equal(estado, 422);
+  assert.equal(cuerpo.errores[0].campo, "celular");
+  assert.match(cuerpo.errores[0].mensaje, /ya fue registrado/);
+  assert.equal(bd.prepare("SELECT COUNT(*) AS n FROM usuario_empresa_capturado").get().n, 1);
+
+  await s.cerrar();
+});
+
+test("el celular se compara con el prefijo país incluido, que es como se guarda", async () => {
+  const bd = baseDePrueba();
+  const s = await servidorDePrueba(bd);
+
+  await s.post("/api/perfiles", {
+    tipoPerfil: "pasajero",
+    perfil: perfilPasajero({ celular: "987654321" }),
+    tramos: tramosValidos(),
+  });
+
+  const guardado = bd
+    .prepare("SELECT celular FROM usuario_empresa_capturado LIMIT 1")
+    .get().celular;
+  assert.equal(guardado, 56987654321);
+
+  // El mismo número escrito igual que la primera vez tiene que chocar.
+  const { estado } = await s.post("/api/perfiles", {
+    tipoPerfil: "conductor",
+    perfil: perfilConductor({ email: "distinto@tellevoapp.cl", celular: "987654321" }),
+    tramos: tramosValidos(),
+  });
+  assert.equal(estado, 422);
+
+  await s.cerrar();
+});
+
+test("email y celular repetidos a la vez se reportan juntos", async () => {
+  const bd = baseDePrueba();
+  const s = await servidorDePrueba(bd);
+
+  await s.post("/api/perfiles", {
+    tipoPerfil: "pasajero",
+    perfil: perfilPasajero(),
+    tramos: tramosValidos(),
+  });
+
+  const { estado, cuerpo } = await s.post("/api/perfiles", {
+    tipoPerfil: "pasajero",
+    perfil: perfilPasajero(),
+    tramos: tramosValidos(),
+  });
+
+  assert.equal(estado, 422);
+  assert.deepEqual(cuerpo.errores.map((e) => e.campo).sort(), ["celular", "email"]);
+
+  await s.cerrar();
+});
+
+test("un celular libre pasa aunque otros datos se parezcan", async () => {
+  const bd = baseDePrueba();
+  const s = await servidorDePrueba(bd);
+
+  await s.post("/api/perfiles", {
+    tipoPerfil: "pasajero",
+    perfil: perfilPasajero(),
+    tramos: tramosValidos(),
+  });
+
+  const { estado } = await s.post("/api/perfiles", {
+    tipoPerfil: "pasajero",
+    perfil: perfilPasajero({ email: "otro@tellevoapp.cl", celular: "955555555" }),
+    tramos: tramosValidos(),
+  });
+
   assert.equal(estado, 201);
-  assert.match(cuerpo.advertencias[0], /celular ya fue capturado/);
 
   await s.cerrar();
 });

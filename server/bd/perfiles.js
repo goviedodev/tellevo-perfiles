@@ -125,24 +125,32 @@ export function emailYaCapturado(bd, email) {
 }
 
 /**
+ * `true` si el celular ya fue capturado en esta instalación.
+ *
+ * Se compara con el prefijo país incluido, que es como se guarda.
+ *
+ * IMPORTANTE: la comprobación es contra ESTA base local. El proyecto no puede
+ * consultar `tellevoappdb`, así que un celular que ya exista allá solo se
+ * detectará al volcar, donde `core-empresas` lo rechaza con CELULAR_DUPLICADO.
+ */
+export function celularYaCapturado(bd, celular) {
+  const numero = Number(`${PREFIJO_PAIS}${String(celular ?? "").trim()}`);
+  if (!Number.isFinite(numero)) return false;
+
+  return Boolean(
+    bd.prepare("SELECT 1 FROM usuario_empresa_capturado WHERE celular = ?").get(numero),
+  );
+}
+
+/**
  * Duplicados que advierten sin bloquear.
  *
- * Un email repetido en la misma jornada es casi siempre la misma persona
- * cargada dos veces; un RUT o un celular repetido puede ser un tipeo que el
- * operador quiere confirmar. Por eso estos avisan y el email rechaza.
+ * Queda solo el RUT: un RUT repetido puede ser un tipeo que el operador quiere
+ * confirmar antes de decidir. Email y celular, en cambio, identifican a la
+ * persona y se rechazan.
  */
-export function buscarAdvertencias(bd, { celular, rut }) {
+export function buscarAdvertencias(bd, { rut }) {
   const advertencias = [];
-
-  const celularCompleto = Number(`${PREFIJO_PAIS}${String(celular).trim()}`);
-  if (
-    Number.isFinite(celularCompleto) &&
-    bd
-      .prepare("SELECT 1 FROM usuario_empresa_capturado WHERE celular = ?")
-      .get(celularCompleto)
-  ) {
-    advertencias.push("Ese celular ya fue capturado en esta instalación.");
-  }
 
   const rutLimpio = String(rut ?? "").trim();
   if (

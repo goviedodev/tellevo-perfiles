@@ -28,6 +28,7 @@ export function crearAplicacion({ bd, configuracion }) {
     respuesta.json({
       instalacion: configuracion.instalacion,
       claveGoogleMaps: configuracion.claveGoogleMaps,
+      empresaPorDefecto: configuracion.empresaPorDefecto,
     });
   });
 

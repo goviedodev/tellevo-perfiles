@@ -113,6 +113,53 @@ describe("CampoDireccion", () => {
     );
   });
 
+  test("hay un botón para borrar todo el texto de una vez", async () => {
+    const usuario = userEvent.setup();
+    const alCambiar = montar({
+      valor: {
+        direccion: "Avenida Siempre Viva 742, Santiago",
+        latitud: -33.45,
+        longitud: -70.66,
+        tieneNumeracion: true,
+      },
+    });
+    await waitFor(() => expect(google.instancias.length).toBe(1));
+
+    await usuario.click(screen.getByRole("button", { name: /borrar dirección de origen/i }));
+
+    // Se va el texto Y la coordenada: dejar la coordenada huérfana de una
+    // dirección que ya no se ve sería peor que no tener el botón.
+    expect(alCambiar).toHaveBeenCalledWith(null);
+  });
+
+  test("borrar devuelve el foco al campo, para escribir de inmediato", async () => {
+    const usuario = userEvent.setup();
+    montar({ valor: { direccion: "Moneda 1025", latitud: -33.4, longitud: -70.6 } });
+    await waitFor(() => expect(google.instancias.length).toBe(1));
+
+    await usuario.click(screen.getByRole("button", { name: /borrar/i }));
+
+    expect(screen.getByLabelText("Dirección de origen")).toHaveFocus();
+  });
+
+  test("con el campo vacío el botón está deshabilitado, pero sigue en su sitio", async () => {
+    montar({ valor: null });
+    await waitFor(() => expect(google.instancias.length).toBe(1));
+
+    const boton = screen.getByRole("button", { name: /borrar/i });
+    expect(boton).toBeInTheDocument();
+    expect(boton).toBeDisabled();
+  });
+
+  test("cada campo tiene su propio botón, nombrado por su etiqueta", async () => {
+    montar({ etiqueta: "Dirección de destino", identificador: "ida-destino" });
+    await waitFor(() => expect(google.instancias.length).toBe(1));
+
+    expect(
+      screen.getByRole("button", { name: /borrar dirección de destino/i }),
+    ).toBeInTheDocument();
+  });
+
   test("el error del servidor se pinta en el campo", async () => {
     montar({ error: "Esa calle no tiene numeración." });
     await waitFor(() => expect(google.instancias.length).toBe(1));
