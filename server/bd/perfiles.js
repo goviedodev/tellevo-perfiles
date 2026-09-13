@@ -79,39 +79,60 @@ function insertarPreferencia(bd, { uuid, sentido, tramo }) {
     `INSERT INTO preferencia_persona_capturada (
        captura_uuid, captura_perfil_uuid, tipo_viaje,
        origen_direccion, origen_latitud, origen_longitud,
-       destino_direccion, latitud_trabajo, longitud_trabajo
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       destino_direccion, latitud_trabajo, longitud_trabajo,
+       captura_origen_direccion_exacta, captura_destino_direccion_exacta
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     randomUUID(),
     uuid,
     sentido,
     tramo.origen.direccion,
-    tramo.origen.latitud,
-    tramo.origen.longitud,
+    coordenada(tramo.origen.latitud),
+    coordenada(tramo.origen.longitud),
     tramo.destino.direccion,
-    tramo.destino.latitud,
-    tramo.destino.longitud,
+    coordenada(tramo.destino.latitud),
+    coordenada(tramo.destino.longitud),
+    direccionExacta(tramo.origen),
+    direccionExacta(tramo.destino),
   );
 }
+
+/**
+ * Las coordenadas se persisten como texto, exactamente como llegaron.
+ *
+ * Un cliente que no pasó por la interfaz puede mandarlas como número; en ese
+ * caso se convierten aquí, de modo que la columna nunca mezcle tipos. El
+ * esquema es STRICT y rechazaría el número de todas formas.
+ */
+const coordenada = (valor) => String(valor);
+
+/**
+ * La dirección sin recortar. Si el cliente no mandó la copia exacta, se usa la
+ * que sí mandó: es mejor tener la misma dos veces que tener la columna vacía.
+ */
+const direccionExacta = (extremo) => extremo.direccionExacta ?? extremo.direccion;
 
 function insertarRuta(bd, { uuid, sentido, tramo, ahora }) {
   bd.prepare(
     `INSERT INTO ruta_capturada (
        captura_uuid, captura_perfil_uuid, captura_tipo_viaje,
        txt_origen, origen_latitud, origen_longitud,
-       txt_destino, destino_latitud, destino_longitud, fecha_creacion
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       txt_destino, destino_latitud, destino_longitud, fecha_creacion,
+       captura_origen_direccion_exacta, captura_destino_direccion_exacta
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     randomUUID(),
     uuid,
     sentido,
     tramo.origen.direccion,
-    tramo.origen.latitud,
-    tramo.origen.longitud,
+    coordenada(tramo.origen.latitud),
+    coordenada(tramo.origen.longitud),
     tramo.destino.direccion,
-    tramo.destino.latitud,
-    tramo.destino.longitud,
+    coordenada(tramo.destino.latitud),
+    coordenada(tramo.destino.longitud),
     ahora,
+    direccionExacta(tramo.origen),
+    direccionExacta(tramo.destino),
   );
 }
 

@@ -49,14 +49,28 @@ export function reiniciarCargaGoogleMaps() {
  * `tieneNumeracion` sale de los `address_components`, igual que en el hook
  * `GoogleAutocomplete` de autowebapp: es el dato con el que después se bloquea
  * el guardado.
+ *
+ * LAS COORDENADAS VIAJAN COMO TEXTO
+ *
+ * `lat()` y `lng()` devuelven números de JavaScript. Se convierten a texto aquí
+ * y se guardan así hasta la base: lo que queda registrado es exactamente la
+ * cadena que produjo Google, sin que ninguna capa intermedia la reinterprete
+ * como coma flotante. Al volcar se convierte a `double precision`, que es donde
+ * la decisión de precisión la toma PostgreSQL y no este proyecto.
  */
 export function direccionDesdeLugar(lugar) {
   if (!lugar?.geometry?.location) return null;
 
+  const direccion = lugar.formatted_address ?? "";
+
   return {
-    direccion: lugar.formatted_address ?? "",
-    latitud: lugar.geometry.location.lat(),
-    longitud: lugar.geometry.location.lng(),
+    direccion,
+    // El texto tal cual lo entrega Google, sin recortar. La columna real es
+    // varchar(255); si alguna dirección la excede, esta copia conserva el
+    // original completo para que el volcado sepa qué se perdió.
+    direccionExacta: direccion,
+    latitud: String(lugar.geometry.location.lat()),
+    longitud: String(lugar.geometry.location.lng()),
     tieneNumeracion: (lugar.address_components ?? []).some((componente) =>
       componente.types.includes("street_number"),
     ),

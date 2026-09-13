@@ -94,7 +94,11 @@ test("alta de conductor: se guarda con los valores que exige la spec", async () 
   assert.equal(tramos.length, 2);
   assert.deepEqual(tramos.map((t) => t.captura_tipo_viaje), ["IDA", "VUELTA"]);
   assert.equal(tramos[0].txt_origen, "Avenida Siempre Viva 742, Santiago");
-  assert.equal(tramos[0].destino_latitud, -33.44);
+
+  // La coordenada queda como TEXTO, con la cadena exacta que entregó Google.
+  assert.equal(tramos[0].destino_latitud, "-33.44");
+  assert.equal(typeof tramos[0].destino_latitud, "string");
+  assert.equal(tramos[0].captura_origen_direccion_exacta, "Avenida Siempre Viva 742, Santiago");
 
   await s.cerrar();
 });
@@ -127,7 +131,8 @@ test("alta de pasajero: sin datos bancarios y en la tabla de preferencias", asyn
 
   assert.equal(tramos.length, 2);
   // El destino del pasajero vive en las columnas de "trabajo".
-  assert.equal(tramos[0].latitud_trabajo, -33.44);
+  assert.equal(tramos[0].latitud_trabajo, "-33.44");
+  assert.equal(tramos[0].captura_destino_direccion_exacta, "Moneda 1025, Santiago");
   assert.equal(
     bd.prepare("SELECT COUNT(*) AS n FROM ruta_capturada").get().n,
     0,

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { validarTramos, validarDireccion } from "../../compartido/validacion-direcciones.js";
-import { proponerVuelta, tramoVacio } from "../../compartido/tramos.js";
+import { proponerVuelta, invertirTramo, tramoVacio } from "../../compartido/tramos.js";
 import { direccion, tramosValidos } from "./ayudas.js";
 
 const campos = (errores) => errores.map((e) => e.campo);
@@ -46,12 +46,35 @@ test("las cuatro direcciones se exigen por igual", () => {
   ]);
 });
 
-test("una coordenada que no es número no sirve", () => {
+test("las coordenadas son cadenas: se guarda lo exacto que dio Google", () => {
   const errores = validarDireccion(
-    { direccion: "Moneda 1025", latitud: "-33.4", longitud: -70.6, tieneNumeracion: true },
+    {
+      direccion: "Moneda 1025",
+      latitud: "-33.44189659999999",
+      longitud: "-70.6536934",
+      tieneNumeracion: true,
+    },
     "ida_origen",
   );
-  assert.match(errores[0].mensaje, /lista de sugerencias/);
+  assert.deepEqual(errores, []);
+});
+
+test("una cadena que no contiene un número no sirve como coordenada", () => {
+  for (const latitud of ["", "   ", "por ahí", null, undefined]) {
+    const errores = validarDireccion(
+      { direccion: "Moneda 1025", latitud, longitud: "-70.6", tieneNumeracion: true },
+      "ida_origen",
+    );
+    assert.match(errores[0].mensaje, /lista de sugerencias/, `latitud: ${latitud}`);
+  }
+});
+
+test("un número suelto también se acepta, para clientes que no pasan por la interfaz", () => {
+  const errores = validarDireccion(
+    { direccion: "Moneda 1025", latitud: -33.44, longitud: -70.65, tieneNumeracion: true },
+    "ida_origen",
+  );
+  assert.deepEqual(errores, []);
 });
 
 // --- Herencia cruzada IDA -> VUELTA (BUG-016) ---
@@ -105,4 +128,27 @@ test("proponerVuelta es pura: no muta la ida", () => {
   proponerVuelta(ida, { origen: null, destino: null });
 
   assert.deepEqual(ida, copia);
+});
+
+test("invertirTramo cruza los extremos", () => {
+  const A = direccion("Casa 100");
+  const B = direccion("Oficina 200");
+
+  const invertido = invertirTramo({ origen: A, destino: B });
+
+  assert.equal(invertido.origen.direccion, "Oficina 200");
+  assert.equal(invertido.destino.direccion, "Casa 100");
+});
+
+test("invertirTramo con un solo extremo deja el otro nulo", () => {
+  const invertido = invertirTramo({ origen: null, destino: direccion("Oficina 200") });
+
+  assert.equal(invertido.origen.direccion, "Oficina 200");
+  assert.equal(invertido.destino, null);
+});
+
+test("invertir dos veces devuelve el tramo original", () => {
+  const tramo = { origen: direccion("Casa 100"), destino: direccion("Oficina 200") };
+
+  assert.deepEqual(invertirTramo(invertirTramo(tramo)), tramo);
 });

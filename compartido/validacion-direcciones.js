@@ -33,8 +33,19 @@ import { SENTIDOS, EXTREMOS, campoDireccion } from "./constantes.js";
 
 const texto = (valor) => String(valor ?? "").trim();
 
-const esCoordenada = (valor) =>
-  typeof valor === "number" && Number.isFinite(valor);
+/**
+ * Una coordenada es una CADENA con un número dentro.
+ *
+ * Se guarda como texto para conservar exactamente lo que entregó Google, así
+ * que aquí se valida la cadena: no vacía y parseable a un número finito. Un
+ * número suelto también se acepta, por si llega de un cliente que no pasó por
+ * la interfaz, pero se persiste convertido a texto.
+ */
+const esCoordenada = (valor) => {
+  if (typeof valor === "number") return Number.isFinite(valor);
+  if (typeof valor !== "string" || valor.trim() === "") return false;
+  return Number.isFinite(Number(valor));
+};
 
 /**
  * Valida una dirección suelta.

@@ -51,6 +51,32 @@ Consultar la base citando el nombre de la anotación falla con `column "NOMBRE_C
 `teminos_condiciones` son `NOT NULL`. De esas, la captura deja resueltas todas salvo
 `password` (cadena vacía, como hace el adaptador real) y `teminos_condiciones`.
 
+## Las coordenadas se guardan como TEXTO
+
+En las dos tablas de tramos, las latitudes y longitudes son `TEXT`, no `REAL`: se guarda
+exactamente la cadena que entregó Google, sin que ninguna capa la reinterprete como coma flotante.
+El cero final de `-33.4420` sobrevive; como número sería `-33.442`.
+
+**Consecuencia para el volcado:** hay que convertirlas, porque las columnas reales son
+`double precision`:
+
+```sql
+origen_latitud::double precision
+```
+
+Es la única transformación que este esquema deja pendiente, y es deliberada: la decisión de
+precisión la toma PostgreSQL al convertir, no la captura al guardar.
+
+## Las direcciones tienen una copia sin recortar
+
+Las columnas reales de dirección son `varchar(255)`. Además de la columna espejo, cada tramo guarda
+`captura_origen_direccion_exacta` y `captura_destino_direccion_exacta` con el texto completo tal
+como lo entregó Google.
+
+Si alguna dirección excede los 255 caracteres, el volcado la truncará: esas dos columnas dejan
+registrado qué decía el original, para poder revisarlo después. No se vuelcan (llevan prefijo
+`captura_`).
+
 ## `preferencia_persona` - destino de los tramos del pasajero
 
 | Columna | Tipo | Nulo | Se captura |
@@ -59,8 +85,8 @@ Consultar la base citando el nombre de la anotación falla con `column "NOMBRE_C
 | `usuario_id` | integer | NO | no, se resuelve al volcar el perfil |
 | `tipo_viaje` | varchar(50) | SI | sí, `IDA` / `VUELTA` |
 | `hora` | time | SI | no, fuera de alcance |
-| `origen_latitud` | double precision | SI | sí |
-| `origen_longitud` | double precision | SI | sí |
+| `origen_latitud` | double precision | SI | sí, como texto (ver arriba) |
+| `origen_longitud` | double precision | SI | sí, como texto (ver arriba) |
 | `dias` | jsonb | SI | no, fuera de alcance |
 | `latitud_trabajo` | double precision | SI | sí, es la latitud del destino |
 | `longitud_trabajo` | double precision | SI | sí, es la longitud del destino |
@@ -88,10 +114,10 @@ El destino del pasajero se guarda en `latitud_trabajo` / `longitud_trabajo`: la 
 | `comentarios` | varchar(255) | SI | no |
 | `cantidad_asientos` | integer | SI | no, fuera de alcance |
 | `cantidad_asientos_disponibles` | smallint | SI | no |
-| `origen_latitud` | double precision | SI | sí |
-| `origen_longitud` | double precision | SI | sí |
-| `destino_latitud` | double precision | SI | sí |
-| `destino_longitud` | double precision | SI | sí |
+| `origen_latitud` | double precision | SI | sí, como texto (ver arriba) |
+| `origen_longitud` | double precision | SI | sí, como texto (ver arriba) |
+| `destino_latitud` | double precision | SI | sí, como texto (ver arriba) |
+| `destino_longitud` | double precision | SI | sí, como texto (ver arriba) |
 | `fecha_creacion` | timestamptz | SI | sí |
 | `tiempo` | integer | SI | no |
 | `disponibilidad_id` | integer | SI | no, se resuelve al volcar |

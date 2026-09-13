@@ -39,10 +39,23 @@ El navegador restringe las sugerencias a `street_address` y deriva `tieneNumerac
 vuelve a exigir**. No quites la segunda guarda: el DOM no es fuente de verdad y una solicitud puede
 llegar sin pasar por la interfaz.
 
-### 5. La VUELTA es la IDA invertida, no la IDA otra vez
+### 5. La VUELTA refleja a la IDA hasta que alguien la toca
 
-`compartido/tramos.js` hereda **cruzado**: origen ← destino, destino ← origen. Es la corrección de
+`compartido/tramos.js` invierte **cruzado**: origen ← destino, destino ← origen. Es la corrección de
 BUG-016 (ver `SPECS.md` del monorepo). Una herencia campo a campo es el defecto, no la simplificación.
+
+El reflejo ocurre en `usarTramos` a cada cambio de la IDA, no al cambiar de pestaña, y se corta para
+siempre en cuanto el operador modifica una dirección de la VUELTA (`vueltaEsPropia`). Si tocas ese
+gancho, los dos comportamientos tienen tests: reflejo en vivo, y corte al independizarse.
+
+### 5b. Las coordenadas son TEXT y las direcciones van duplicadas
+
+Las latitudes y longitudes se guardan como texto, con la cadena exacta de Google. El volcado tendrá
+que convertirlas con `::double precision`: es la única transformación que este esquema deja
+pendiente, y es deliberada.
+
+Cada dirección se guarda dos veces: la columna espejo (que se vuelca, y que al volcar entra en un
+`varchar(255)`) y `captura_..._exacta`, con el texto completo sin recortar.
 
 ### 6. El `Autocomplete` de Google se ata a un NODO del DOM
 

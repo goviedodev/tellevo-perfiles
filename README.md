@@ -97,8 +97,9 @@ sqlite3 datos/captura.db "SELECT name, lastname, email, celular FROM usuario_emp
 
 1. Elige **Capturar conductor** o **Capturar pasajero**.
 2. Completa los datos de la persona (y los bancarios, si es conductor).
-3. Completa las direcciones de la **IDA**; al pasar a **VUELTA**, aparece propuesta invertida
-   (el destino de la ida es el origen de la vuelta) y se puede cambiar.
+3. Completa las direcciones de la **IDA**. La **VUELTA** se va llenando sola, invertida: el destino
+   de la ida pasa a ser el origen de la vuelta y viceversa, porque casi siempre es el mismo viaje de
+   regreso. Si la vuelta es distinta, se cambia y desde ese momento queda independiente de la ida.
 4. Guarda. Un cuadro confirma que quedó registrado; al cerrarlo el formulario queda listo para la
    persona siguiente, con la empresa todavía elegida. **Ver capturados** muestra todo lo que lleva
    esta instalación.
@@ -139,6 +140,13 @@ El esquema local espeja las tablas de destino, con **los nombres físicos de Pos
 | `ruta_capturada` | `ruta` (tramos del conductor) |
 
 **La regla es mecánica: se vuelca toda columna que NO empiece con `captura_`.**
+
+Con una sola conversión pendiente: las latitudes y longitudes se guardan como **texto**, con la
+cadena exacta que entregó Google (el cero final de `-33.4420` sobrevive; como número sería
+`-33.442`). Al volcar hay que convertirlas con `::double precision`.
+
+Cada dirección se guarda además en una columna `captura_..._exacta` con su texto completo sin
+recortar: las columnas reales son `varchar(255)` y una dirección más larga se truncaría al volcar.
 
 El volcado en sí **no es parte de este proyecto**. Quien lo implemente debe saber que `ruta` tiene
 columnas `NOT NULL` que esta captura no toma (`descriptor`, `fecha`, `distance`, `estado_id`,

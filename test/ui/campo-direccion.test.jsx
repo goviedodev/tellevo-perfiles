@@ -40,10 +40,13 @@ describe("CampoDireccion", () => {
 
     google.elegirEn("ida-origen", lugarFalso("Avenida Siempre Viva 742, Santiago"));
 
+    // Las coordenadas viajan como TEXTO, con la cadena exacta de Google, y la
+    // dirección va además en una copia sin recortar.
     expect(alCambiar).toHaveBeenCalledWith({
       direccion: "Avenida Siempre Viva 742, Santiago",
-      latitud: -33.45,
-      longitud: -70.66,
+      direccionExacta: "Avenida Siempre Viva 742, Santiago",
+      latitud: "-33.45",
+      longitud: "-70.66",
       tieneNumeracion: true,
     });
   });

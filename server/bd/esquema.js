@@ -27,7 +27,9 @@
  * esquema existe para evitar.
  */
 
-export const VERSION_ESQUEMA = 1;
+// 2: las coordenadas pasaron de REAL a TEXT y se agregaron las columnas de
+// dirección exacta. Una base creada con la versión 1 no es compatible.
+export const VERSION_ESQUEMA = 2;
 
 const SENTIDOS = "('IDA', 'VUELTA')";
 
@@ -63,6 +65,10 @@ export const SENTENCIAS_ESQUEMA = [
   // El destino va en las columnas de "trabajo": la tabla real no tiene
   // destino_latitud, es el nombre que quedó de cuando el destino era siempre el
   // lugar de trabajo.
+  //
+  // Las coordenadas son TEXT, no REAL: se guarda exactamente la cadena que
+  // entregó Google. Al volcar se convierten a `double precision`, que es donde
+  // la decisión de precisión la toma PostgreSQL y no este proyecto.
   `CREATE TABLE IF NOT EXISTS preferencia_persona_capturada (
      captura_uuid        TEXT NOT NULL PRIMARY KEY,
      captura_perfil_uuid TEXT NOT NULL
@@ -71,11 +77,17 @@ export const SENTENCIAS_ESQUEMA = [
 
      tipo_viaje        TEXT NOT NULL CHECK (tipo_viaje IN ${SENTIDOS}),
      origen_direccion  TEXT NOT NULL,
-     origen_latitud    REAL NOT NULL,
-     origen_longitud   REAL NOT NULL,
+     origen_latitud    TEXT NOT NULL,
+     origen_longitud   TEXT NOT NULL,
      destino_direccion TEXT NOT NULL,
-     latitud_trabajo   REAL NOT NULL,
-     longitud_trabajo  REAL NOT NULL,
+     latitud_trabajo   TEXT NOT NULL,
+     longitud_trabajo  TEXT NOT NULL,
+
+     -- La dirección tal cual la entregó Google, sin recortar. Las columnas
+     -- reales son varchar(255); si alguna dirección las excede, aquí queda el
+     -- original completo para saber qué se perdió.
+     captura_origen_direccion_exacta  TEXT NOT NULL,
+     captura_destino_direccion_exacta TEXT NOT NULL,
 
      UNIQUE (captura_perfil_uuid, tipo_viaje)
    ) STRICT`,
@@ -92,12 +104,15 @@ export const SENTENCIAS_ESQUEMA = [
      captura_volcado_en  TEXT,
 
      txt_origen       TEXT NOT NULL,
-     origen_latitud   REAL NOT NULL,
-     origen_longitud  REAL NOT NULL,
+     origen_latitud   TEXT NOT NULL,
+     origen_longitud  TEXT NOT NULL,
      txt_destino      TEXT NOT NULL,
-     destino_latitud  REAL NOT NULL,
-     destino_longitud REAL NOT NULL,
+     destino_latitud  TEXT NOT NULL,
+     destino_longitud TEXT NOT NULL,
      fecha_creacion   TEXT NOT NULL,
+
+     captura_origen_direccion_exacta  TEXT NOT NULL,
+     captura_destino_direccion_exacta TEXT NOT NULL,
 
      UNIQUE (captura_perfil_uuid, captura_tipo_viaje)
    ) STRICT`,

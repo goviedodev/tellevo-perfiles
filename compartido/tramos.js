@@ -24,7 +24,22 @@ export function tramoVacio(tramo) {
 }
 
 /**
+ * Un tramo dado vuelta: su origen es el destino del otro, y viceversa.
+ *
+ * Función pura, no muta el tramo de entrada.
+ */
+export function invertirTramo(tramo) {
+  return {
+    origen: tramo?.destino ?? null,
+    destino: tramo?.origen ?? null,
+  };
+}
+
+/**
  * Propuesta de VUELTA a partir de la IDA. Función pura: devuelve un tramo nuevo.
+ *
+ * Solo propone si la vuelta está vacía. Una vuelta que el operador ya tocó es
+ * suya: los dos sentidos son independientes.
  *
  * @param {object} ida tramo de ida
  * @param {object} vuelta tramo de vuelta actual
@@ -34,8 +49,5 @@ export function proponerVuelta(ida, vuelta) {
   if (!tramoVacio(vuelta)) return vuelta;
   if (tramoVacio(ida)) return vuelta ?? { ...TRAMO_VACIO };
 
-  return {
-    origen: ida.destino ?? null,
-    destino: ida.origen ?? null,
-  };
+  return invertirTramo(ida);
 }

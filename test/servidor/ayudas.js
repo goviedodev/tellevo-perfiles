@@ -10,11 +10,16 @@ export const RAIZ = path.resolve(
 
 export const baseDePrueba = () => abrirBaseEnMemoria(RAIZ);
 
-export function direccion(texto, { numeracion = true, lat = -33.45, lng = -70.66 } = {}) {
+/**
+ * Una dirección tal como la manda el navegador: coordenadas en texto, con la
+ * cadena exacta que entregó Google, y la copia sin recortar de la dirección.
+ */
+export function direccion(texto, { numeracion = true, lat = "-33.45", lng = "-70.66" } = {}) {
   return {
     direccion: texto,
-    latitud: lat,
-    longitud: lng,
+    direccionExacta: texto,
+    latitud: String(lat),
+    longitud: String(lng),
     tieneNumeracion: numeracion,
   };
 }
@@ -23,10 +28,10 @@ export function tramosValidos() {
   return {
     IDA: {
       origen: direccion("Avenida Siempre Viva 742, Santiago"),
-      destino: direccion("Moneda 1025, Santiago", { lat: -33.44, lng: -70.65 }),
+      destino: direccion("Moneda 1025, Santiago", { lat: "-33.44", lng: "-70.65" }),
     },
     VUELTA: {
-      origen: direccion("Moneda 1025, Santiago", { lat: -33.44, lng: -70.65 }),
+      origen: direccion("Moneda 1025, Santiago", { lat: "-33.44", lng: "-70.65" }),
       destino: direccion("Avenida Siempre Viva 742, Santiago"),
     },
   };

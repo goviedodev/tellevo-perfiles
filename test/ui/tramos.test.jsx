@@ -44,6 +44,52 @@ describe("Bloque de tramos IDA / VUELTA", () => {
     google.elegirEn("ida-destino", lugarFalso("Oficina 200"));
   }
 
+  test("la VUELTA se rellena mientras se escribe la IDA, sin cambiar de pestaña", async () => {
+    const usuario = userEvent.setup();
+    render(<Anfitrion />);
+    await waitFor(() => expect(google.instancias.length).toBe(2));
+
+    // Solo el destino de la IDA: ya debe reflejarse como origen de la VUELTA.
+    google.elegirEn("ida-destino", lugarFalso("Oficina 200"));
+    await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+    expect(screen.getByLabelText("Dirección de origen")).toHaveValue("Oficina 200");
+
+    // Y al completar el origen de la IDA, aparece como destino de la VUELTA.
+    await usuario.click(screen.getByRole("tab", { name: "IDA" }));
+    google.elegirEn("ida-origen", lugarFalso("Casa 100"));
+    await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+    expect(screen.getByLabelText("Dirección de destino")).toHaveValue("Casa 100");
+  });
+
+  test("cambiar la IDA vuelve a reflejarse en la VUELTA si nadie la tocó", async () => {
+    const usuario = userEvent.setup();
+    render(<Anfitrion />);
+    await completarIda();
+
+    // El operador se equivocó y corrige el destino de la ida.
+    google.elegirEn("ida-destino", lugarFalso("Sucursal 300"));
+
+    await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+    expect(screen.getByLabelText("Dirección de origen")).toHaveValue("Sucursal 300");
+  });
+
+  test("en cuanto se toca la VUELTA, deja de seguir a la IDA", async () => {
+    const usuario = userEvent.setup();
+    render(<Anfitrion />);
+    await completarIda();
+
+    // El operador hace suya la vuelta: vuelve por otro lado.
+    await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+    google.elegirEn("vuelta-origen", lugarFalso("Gimnasio 400"));
+
+    // Y después corrige la ida: la vuelta ya no debe moverse.
+    await usuario.click(screen.getByRole("tab", { name: "IDA" }));
+    google.elegirEn("ida-destino", lugarFalso("Sucursal 300"));
+
+    await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+    expect(screen.getByLabelText("Dirección de origen")).toHaveValue("Gimnasio 400");
+  });
+
   test("la VUELTA se propone invertida: origen es el destino de la ida", async () => {
     const usuario = userEvent.setup();
     render(<Anfitrion />);

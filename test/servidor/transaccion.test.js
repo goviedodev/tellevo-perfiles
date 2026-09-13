@@ -11,7 +11,10 @@ import { guardarPerfil } from "../../server/bd/perfiles.js";
  */
 function tramosQueFallanEnLaVuelta() {
   const tramos = tramosValidos();
-  tramos.VUELTA.destino = { ...tramos.VUELTA.destino, latitud: null };
+  // Sin el extremo, la escritura del segundo tramo revienta al leerlo. Se
+  // rompe aquí y no en una coordenada inválida porque las coordenadas son TEXT
+  // y SQLite aceptaría cualquier cadena: el fallo tiene que ser real.
+  delete tramos.VUELTA.destino;
   return tramos;
 }
 
