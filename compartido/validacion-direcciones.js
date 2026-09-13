@@ -17,9 +17,11 @@
  *
  * LA COORDENADA ES PARTE DE LA VALIDACION
  *
- * Una dirección sin latitud y longitud es una dirección que el operador escribió
- * pero no eligió. Guardar ese texto junto a una coordenada vieja es el peor
- * resultado posible: nada se ve roto y el dato apunta a otro lugar.
+ * Una dirección sin latitud y longitud es una dirección que se escribió pero
+ * nunca se eligió de las sugerencias: no está geocodificada y no sirve para
+ * nada aguas abajo. Lo que se valida es que el dato esté COMPLETO, no si el
+ * texto cambió desde que se eligió: una dirección ya elegida sigue estándolo
+ * aunque después se le corrija una coma.
  *
  * PARIDAD DE MENSAJES CON AUTOWEBAPP (contrastado el 2026-09-13)
  *
@@ -62,9 +64,7 @@ export function validarDireccion(direccion, campo) {
   }
 
   if (!esCoordenada(direccion.latitud) || !esCoordenada(direccion.longitud)) {
-    agregar(
-      "Selecciona la dirección de la lista de sugerencias para confirmarla.",
-    );
+    agregar("Elige la dirección de las sugerencias de Google.");
     return errores;
   }
 

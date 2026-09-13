@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
+import { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -72,19 +73,59 @@ describe("CampoDireccion", () => {
     expect(google.instancias[0].opciones.fields).toContain("address_components");
   });
 
-  test("escribir sobre una dirección confirmada descarta la coordenada", async () => {
+  test("una dirección elegida conserva su coordenada aunque se corrija el texto", async () => {
+    // Se monta con estado real: sin él, el `valor` que ve el componente nunca
+    // cambiaría y el test pasaría sin ejercitar nada.
     const usuario = userEvent.setup();
-    const alCambiar = montar();
+    const visto = [];
+
+    function Anfitrion() {
+      const [valor, setValor] = useState(null);
+      visto.push(valor);
+      return (
+        <CampoDireccion
+          etiqueta="Dirección de origen"
+          identificador="ida-origen"
+          claveGoogleMaps="clave"
+          valor={valor}
+          alCambiar={setValor}
+        />
+      );
+    }
+
+    render(<Anfitrion />);
     await waitFor(() => expect(google.instancias.length).toBe(1));
 
     google.elegirEn("ida-origen", lugarFalso("Moneda 1025, Santiago"));
-    alCambiar.mockClear();
+    await waitFor(() =>
+      expect(screen.getByLabelText("Dirección de origen")).toHaveValue("Moneda 1025, Santiago"),
+    );
 
-    await usuario.type(screen.getByLabelText("Dirección de origen"), "X");
+    // El operador corrige el texto a mano, sin volver a elegir de la lista.
+    await usuario.type(screen.getByLabelText("Dirección de origen"), ", depto 4");
 
-    const ultimo = alCambiar.mock.calls.at(-1)[0];
-    expect(ultimo.latitud).toBeUndefined();
-    expect(ultimo.tieneNumeracion).toBeUndefined();
+    const ultimo = visto.at(-1);
+    expect(ultimo.direccion).toContain("depto 4");
+    // La coordenada sobrevive: la dirección se eligió y sigue elegida.
+    expect(ultimo.latitud).toBe("-33.45");
+    expect(ultimo.tieneNumeracion).toBe(true);
+  });
+
+  test("vaciar el texto a mano sí deja el campo sin dirección", async () => {
+    const usuario = userEvent.setup();
+    const alCambiar = montar({
+      valor: {
+        direccion: "Moneda 1025",
+        latitud: "-33.4",
+        longitud: "-70.6",
+        tieneNumeracion: true,
+      },
+    });
+    await waitFor(() => expect(google.instancias.length).toBe(1));
+
+    await usuario.clear(screen.getByLabelText("Dirección de origen"));
+
+    expect(alCambiar).toHaveBeenLastCalledWith(null);
   });
 
   test("vaciar el campo lo deja sin dirección", async () => {

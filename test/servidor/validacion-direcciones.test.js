@@ -17,9 +17,9 @@ test("una dirección sin texto es obligatoria", () => {
   assert.match(errores[0].mensaje, /obligatoria/);
 });
 
-test("texto sin coordenada: escrita pero no seleccionada", () => {
+test("texto sin coordenada: se escribió pero nunca se eligió de las sugerencias", () => {
   const errores = validarDireccion({ direccion: "Moneda 1025" }, "ida_destino");
-  assert.match(errores[0].mensaje, /lista de sugerencias/);
+  assert.match(errores[0].mensaje, /sugerencias de Google/);
 });
 
 test("dirección sin numeración: bloqueo duro", () => {
@@ -65,7 +65,7 @@ test("una cadena que no contiene un número no sirve como coordenada", () => {
       { direccion: "Moneda 1025", latitud, longitud: "-70.6", tieneNumeracion: true },
       "ida_origen",
     );
-    assert.match(errores[0].mensaje, /lista de sugerencias/, `latitud: ${latitud}`);
+    assert.match(errores[0].mensaje, /sugerencias de Google/, `latitud: ${latitud}`);
   }
 });
 

@@ -108,9 +108,10 @@ sqlite3 datos/captura.db "SELECT name, lastname, email, celular FROM usuario_emp
 
 - **La empresa viene elegida** (Universidad San Sebastián, configurable) y se queda elegida después de
   guardar, porque una jornada suele ser de una sola empresa. Se puede cambiar.
-- **Solo direcciones con número de calle.** Una calle sin numeración no permite guardar. Hay que
-  elegir la dirección de la lista de sugerencias: si se escribe encima sin volver a elegir, el campo
-  pierde su coordenada y vuelve a pedir que se seleccione.
+- **Solo direcciones con número de calle**, elegidas de las sugerencias de Google. Una calle sin
+  numeración no permite guardar, y un texto escrito a mano que nunca se eligió tampoco.
+  Una vez elegida, la dirección queda elegida: se le puede corregir el texto (agregar un número de
+  departamento, por ejemplo) sin que el sistema vuelva a pedir que se confirme.
 - **Cada campo de dirección tiene su botón "Borrar"**, que lo vacía de una vez y deja el cursor listo
   para escribir de nuevo.
 - **Banco Estado + Cuenta Rut** llena el número de cuenta con el RUT sin puntos ni dígito

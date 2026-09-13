@@ -1,18 +1,26 @@
 /**
  * Campo de dirección con autocompletado de Google Places.
  *
- * DOS COMPORTAMIENTOS QUE NO SON OBVIOS
+ * SUGERENCIAS RESTRINGIDAS A DIRECCIONES EXACTAS (`street_address`). Es lo que
+ * autowebapp señaliza con `data-strict-address="true"`. Reduce el problema de la
+ * numeración, pero no lo cierra: una sugerencia exacta puede no traer número.
+ * Por eso además se valida en el servidor.
  *
- * 1. SUGERENCIAS RESTRINGIDAS A DIRECCIONES EXACTAS (`street_address`). Es lo
- *    que autowebapp señaliza con `data-strict-address="true"`. Reduce el
- *    problema de la numeración, pero no lo cierra: el operador puede pegar
- *    texto y una sugerencia exacta puede no traer número. Por eso además se
- *    valida en el servidor.
+ * UNA DIRECCION ELEGIDA SE QUEDA ELEGIDA
  *
- * 2. ESCRITO PERO NO SELECCIONADO. Si el texto deja de coincidir con la última
- *    dirección confirmada, se descarta la coordenada. El caso que evita es el
- *    peor de todos: guardar un texto que dice una cosa y una coordenada que
- *    apunta a otra, sin que nada se vea roto.
+ * Hubo aquí un watcher que descartaba la coordenada en cuanto el texto del campo
+ * dejaba de coincidir con la última dirección confirmada, copiado de
+ * `GoogleAutocomplete` en autowebapp. Se quitó: en esta pantalla producía falsos
+ * positivos sobre direcciones que el operador SI había elegido de la lista, y lo
+ * dejaba atascado pidiéndole que "confirmara" algo ya confirmado.
+ *
+ * Lo que queda es la validación de que el dato esté completo -texto, coordenada
+ * y numeración-, en el navegador y otra vez en el servidor. Para vaciar un campo
+ * está el botón Borrar, que quita texto y coordenada juntos.
+ *
+ * El precio: si alguien edita a mano el texto después de haber elegido, el texto
+ * y la coordenada pueden discrepar. Es un caso que exige escribir encima a
+ * propósito, y se prefiere a bloquear una captura legítima.
  *
  * EL INPUT ES CONTROLADO, Y EL COMPONENTE SE REMONTA POR CAMPO
  *
@@ -24,7 +32,7 @@
  *
  * Por el mismo motivo `BloqueTramos` le pasa un `key` con el identificador del
  * campo: al cambiar de pestaña, este componente pasa a representar OTRO campo, y
- * sin remontar se arrastraría el texto confirmado de la ida a la vuelta.
+ * sin remontar el autocompletado seguiría escribiendo en el anterior.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -42,11 +50,17 @@ export default function CampoDireccion({
   const [autocompletadoListo, setAutocompletadoListo] = useState(false);
   const [falloElSdk, setFalloElSdk] = useState(false);
 
-  // El valor confirmado se guarda en una ref y no en el estado: se consulta
-  // desde el listener del SDK, que no se vuelve a atar en cada render.
-  const textoConfirmado = useRef(valor?.direccion ?? "");
+  // El callback vive en una ref porque el listener del SDK se ata una sola vez y
+  // no puede quedarse con la versión del primer render.
   const alCambiarRef = useRef(alCambiar);
   alCambiarRef.current = alCambiar;
+
+  // El valor también: el SDK escribe en el input por fuera de React, así que
+  // entre una selección y la tecla siguiente puede no haber habido re-render.
+  // Leer el valor de una ref evita conservar una coordenada vieja o, peor,
+  // perder la recién elegida por estar mirando un render anterior.
+  const valorRef = useRef(valor);
+  valorRef.current = valor;
 
   useEffect(() => {
     let cancelado = false;
@@ -65,7 +79,6 @@ export default function CampoDireccion({
           const direccion = direccionDesdeLugar(autocompletado.getPlace());
           if (!direccion) return;
 
-          textoConfirmado.current = direccion.direccion;
           alCambiarRef.current(direccion);
         });
 
@@ -83,11 +96,17 @@ export default function CampoDireccion({
   function alEscribir(evento) {
     const texto = evento.target.value;
 
-    // Si el texto ya no corresponde a la dirección confirmada, la coordenada
-    // que teníamos dejó de ser válida.
-    if (texto !== textoConfirmado.current) {
-      alCambiar(texto.trim() === "" ? null : { direccion: texto });
+    // Vaciar el campo a mano equivale a borrarlo: no queda dirección.
+    if (texto.trim() === "") {
+      alCambiar(null);
+      return;
     }
+
+    // Mientras el operador escribe para buscar, el campo tiene texto y todavía
+    // ninguna coordenada. La conserva si ya había elegido una dirección: lo que
+    // decide si se puede guardar es que el dato esté completo, no si el texto
+    // cambió desde la última selección.
+    alCambiar({ ...valorRef.current, direccion: texto });
   }
 
   /**
@@ -100,7 +119,6 @@ export default function CampoDireccion({
    * una jornada de captura ese clic extra se paga una y otra vez.
    */
   function alBorrar() {
-    textoConfirmado.current = "";
     alCambiar(null);
     referenciaInput.current?.focus();
   }

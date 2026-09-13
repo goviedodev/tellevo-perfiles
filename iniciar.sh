@@ -108,9 +108,10 @@ ${B}REGLAS QUE CONVIENE SABER ANTES DE EMPEZAR${N}
 
   La empresa viene elegida y se queda elegida después de guardar. Se puede cambiar.
 
-  Solo direcciones con número de calle. Una calle sin numeración no deja guardar, y
-  hay que elegir la dirección de la lista de sugerencias: si se escribe encima sin
-  volver a elegir, el campo pierde su coordenada y vuelve a pedirla.
+  Solo direcciones con número de calle, elegidas de las sugerencias de Google. Una
+  calle sin numeración no deja guardar, y un texto escrito a mano que nunca se eligió
+  tampoco. Una vez elegida queda elegida: se le puede corregir el texto sin que el
+  sistema vuelva a pedir que se confirme.
 
   Cada campo de dirección tiene su botón "Borrar", que lo vacía de una vez y deja el
   cursor listo para escribir de nuevo.

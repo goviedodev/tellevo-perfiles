@@ -57,6 +57,19 @@ pendiente, y es deliberada.
 Cada dirección se guarda dos veces: la columna espejo (que se vuelca, y que al volcar entra en un
 `varchar(255)`) y `captura_..._exacta`, con el texto completo sin recortar.
 
+### 5c. No vuelvas a poner el watcher de "escrito pero no seleccionado"
+
+`autowebapp` descarta la coordenada cuando el texto deja de coincidir con la última dirección
+confirmada. Aquí se probó y **se quitó**: allá protege contra coordenadas heredadas de un perfil
+guardado antes; aquí toda dirección se captura de cero, y el watcher solo producía falsos positivos
+que dejaban al operador atascado ante un mensaje pidiéndole confirmar algo ya confirmado.
+
+Lo que valida esta pantalla es que el dato esté completo: texto, coordenada y numeración.
+
+Relacionado: el handler de escritura de `CampoDireccion` lee el valor de una **ref**, no del cierre
+del render. El SDK escribe en el input por fuera de React y entre una selección y la tecla siguiente
+puede no haber habido re-render; un cierre viejo pierde la coordenada recién elegida. Ya pasó.
+
 ### 6. El `Autocomplete` de Google se ata a un NODO del DOM
 
 Si ese nodo se reemplaza (por ejemplo forzando un `key` en el `<input>`), el autocompletado queda
