@@ -1,0 +1,199 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import FormularioPerfil from "../../src/componentes/FormularioPerfil.jsx";
+import { reiniciarCargaGoogleMaps } from "../../src/lib/google-maps.js";
+import { instalarGoogleFalso, desinstalarGoogleFalso, lugarFalso } from "./doble-de-google.js";
+
+const CATALOGOS = {
+  bancos: [
+    { id: 1, nombre_corto: "ESTADO", nombre_largo: "Estado" },
+    { id: 7, nombre_corto: "SANTANDER", nombre_largo: "Santander - Banefe" },
+  ],
+  tiposCuenta: [
+    { id: 1, nombre: "Corriente", descripcion: "Cuenta Corriente" },
+    { id: 3, nombre: "Cuenta Rut", descripcion: "Cuenta Rut" },
+  ],
+  empresas: [{ id: 1, nombre: "Te Llevo", dominio: "@tellevoapp.cl" }],
+  snapshot: { origen: "asus", fecha: "2026-09-13" },
+};
+
+function montar(tipoPerfil) {
+  render(
+    <FormularioPerfil
+      tipoPerfil={tipoPerfil}
+      catalogos={CATALOGOS}
+      claveGoogleMaps="clave"
+      alVolver={vi.fn()}
+    />,
+  );
+}
+
+describe("Formulario de perfil", () => {
+  let google;
+
+  beforeEach(() => {
+    reiniciarCargaGoogleMaps();
+    google = instalarGoogleFalso();
+  });
+
+  afterEach(() => {
+    desinstalarGoogleFalso();
+    reiniciarCargaGoogleMaps();
+  });
+
+  test("el conductor pide RUT y datos bancarios, y NO pide foto", () => {
+    montar("conductor");
+
+    expect(screen.getByLabelText("RUT")).toBeInTheDocument();
+    expect(screen.getByLabelText("Banco")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tipo de cuenta")).toBeInTheDocument();
+    expect(screen.getByLabelText("Número de cuenta")).toBeInTheDocument();
+
+    expect(screen.queryByLabelText(/foto/i)).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  test("el pasajero no pide RUT ni datos bancarios", () => {
+    montar("pasajero");
+
+    expect(screen.queryByLabelText("RUT")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Banco")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Tipo de cuenta")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Número de cuenta")).not.toBeInTheDocument();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+  });
+
+  test("los dos formularios piden email, empresa y celular", () => {
+    for (const tipo of ["conductor", "pasajero"]) {
+      montar(tipo);
+      expect(screen.getByLabelText("Email")).toBeInTheDocument();
+      expect(screen.getByLabelText("Empresa")).toBeInTheDocument();
+      expect(screen.getByLabelText("Celular")).toBeInTheDocument();
+      screen.getByRole("button", { name: "Guardar perfil" });
+      document.body.innerHTML = "";
+    }
+  });
+
+  test("Banco Estado + Cuenta Rut llena el número con el RUT sin dígito verificador", async () => {
+    const usuario = userEvent.setup();
+    montar("conductor");
+
+    await usuario.type(screen.getByLabelText("RUT"), "12345678-9");
+    await usuario.selectOptions(screen.getByLabelText("Banco"), "1");
+    await usuario.selectOptions(screen.getByLabelText("Tipo de cuenta"), "3");
+
+    expect(screen.getByLabelText("Número de cuenta")).toHaveValue("12345678");
+  });
+
+  test("otro banco no dispara la regla: el número queda a cargo del operador", async () => {
+    const usuario = userEvent.setup();
+    montar("conductor");
+
+    await usuario.type(screen.getByLabelText("RUT"), "12345678-9");
+    await usuario.selectOptions(screen.getByLabelText("Banco"), "7");
+    await usuario.selectOptions(screen.getByLabelText("Tipo de cuenta"), "3");
+    await usuario.type(screen.getByLabelText("Número de cuenta"), "555");
+
+    expect(screen.getByLabelText("Número de cuenta")).toHaveValue("555");
+  });
+
+  test("dos errores del servidor pintan los dos campos", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        errores: [
+          { campo: "email", mensaje: "Ese email ya fue registrado en esta instalación." },
+          { campo: "vuelta_destino", mensaje: "Esa calle no tiene numeración." },
+        ],
+      }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(screen.getByText("Ese email ya fue registrado en esta instalación.")).toBeInTheDocument();
+
+    // El error de la vuelta se ve al abrir esa pestaña.
+    await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+    expect(screen.getByText("Esa calle no tiene numeración.")).toBeInTheDocument();
+  });
+
+  test("un error sobre un campo que la pantalla no conoce sube como error general", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        errores: [{ campo: "algo_inesperado", mensaje: "Problema no previsto." }],
+      }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    expect(await screen.findByText("Problema no previsto.")).toBeInTheDocument();
+  });
+
+  test("no se envía nada al servidor si falta una dirección", async () => {
+    const usuario = userEvent.setup();
+    const peticion = vi.spyOn(globalThis, "fetch");
+
+    montar("pasajero");
+    await usuario.type(screen.getByLabelText("Email"), "luis@tellevoapp.cl");
+    await usuario.type(screen.getByLabelText("Nombre"), "Luis");
+    await usuario.type(screen.getByLabelText("Apellido"), "Soto");
+    await usuario.type(screen.getByLabelText("Celular"), "912345678");
+    await usuario.selectOptions(screen.getByLabelText("Empresa"), "1");
+
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    expect(peticion).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Dirección de origen")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("un alta exitosa confirma y muestra las advertencias", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        uuid: "abc",
+        advertencias: ["Ese celular ya fue capturado en esta instalación."],
+      }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    expect(await screen.findByText("Perfil guardado.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Ese celular ya fue capturado en esta instalación."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveValue("");
+  });
+});
+
+async function completarPasajero(usuario, google) {
+  await usuario.type(screen.getByLabelText("Email"), "luis@tellevoapp.cl");
+  await usuario.type(screen.getByLabelText("Nombre"), "Luis");
+  await usuario.type(screen.getByLabelText("Apellido"), "Soto");
+  await usuario.type(screen.getByLabelText("Celular"), "912345678");
+  await usuario.selectOptions(screen.getByLabelText("Empresa"), "1");
+
+  await waitFor(() => expect(google.instancias.length).toBeGreaterThanOrEqual(2));
+  google.elegirEn("ida-origen", lugarFalso("Casa 100"));
+  google.elegirEn("ida-destino", lugarFalso("Oficina 200"));
+
+  await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+  await usuario.click(screen.getByRole("tab", { name: "IDA" }));
+}

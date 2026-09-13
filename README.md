@@ -1,0 +1,137 @@
+# captura-perfiles
+
+Página local para capturar perfiles de conductor y de pasajero de Tellevo, con sus tramos de IDA y
+VUELTA, cuando no se puede levantar el stack del proyecto: una jornada de inscripción en una empresa,
+un notebook sin acceso a la red del proyecto, cualquier máquina prestada.
+
+Guarda todo en un archivo SQLite local cuyo esquema **espeja las tablas reales**, para que volcarlo
+después sea directo.
+
+## Qué necesitas
+
+- **Node 22.5 o superior** (probado en 24). La versión importa: el proyecto usa el módulo
+  `node:sqlite` de la biblioteca estándar, que aparece en la 22.5. Con una versión menor el arranque
+  se detiene con un mensaje claro.
+- **Una clave de Google Maps** con la librería Places habilitada.
+- **Conexión a internet** durante la captura. El autocompletado de direcciones es de Google: sin
+  conexión no se pueden capturar direcciones y, por lo tanto, no se puede guardar ningún perfil.
+
+## Instalación
+
+```bash
+git clone <este-repositorio> captura-perfiles
+cd captura-perfiles
+npm install
+cp .env.example .env      # y edita .env, ver abajo
+npm run build
+npm start
+```
+
+Queda escuchando en <http://127.0.0.1:4500>.
+
+## Configuración (`.env`)
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `CAPTURA_GOOGLE_MAPS_API_KEY` | Clave de Google Maps con Places. **Sin ella no se puede capturar.** | - |
+| `CAPTURA_INSTALACION` | Etiqueta de esta máquina. Queda en cada registro. | `sin-etiqueta` |
+| `CAPTURA_DB_PATH` | Dónde vive el archivo SQLite. | `datos/captura.db` |
+| `CAPTURA_PORT` | Puerto. | `4500` |
+| `CAPTURA_HOST` | Interfaz de escucha. | `127.0.0.1` |
+
+### La clave de Google Maps
+
+Crea una **clave propia de este proyecto**, no reutilices la de `autowebapp`, y ponle un **tope de
+cuota** en la consola de Google. La clave viaja al navegador, como en cualquier integración de Places
+del lado del cliente; aquí eso no es un riesgo porque la página es local y no se publica, pero si la
+clave se filtra desde un notebook conviene que el costo sea la cuota de esta clave y no la
+facturación de Maps de la aplicación real.
+
+### Pon la etiqueta de instalación
+
+Si vas a usar varias máquinas, dale a cada una su `CAPTURA_INSTALACION`. Es lo único que después
+permite saber de qué notebook vino cada registro cuando se junten los archivos.
+
+## El archivo de la jornada
+
+Todo lo capturado vive en **un solo archivo** (`datos/captura.db` por defecto), que **no se versiona**:
+lleva RUT, datos bancarios y direcciones de domicilio de personas reales.
+
+**Respáldalo tú.** Basta con copiarlo; no hay nada más que guardar:
+
+```bash
+cp datos/captura.db ~/respaldos/captura-$(date +%F-%H%M).db
+```
+
+Para mirarlo sin la interfaz:
+
+```bash
+sqlite3 datos/captura.db "SELECT name, lastname, email, celular FROM usuario_empresa_capturado;"
+```
+
+## Cómo se usa
+
+1. Elige **Capturar conductor** o **Capturar pasajero**.
+2. Completa los datos de la persona (y los bancarios, si es conductor).
+3. Completa las direcciones de la **IDA**; al pasar a **VUELTA**, aparece propuesta invertida
+   (el destino de la ida es el origen de la vuelta) y se puede cambiar.
+4. Guarda. **Ver capturados** muestra todo lo que lleva esta instalación.
+
+### Dos reglas que conviene saber de antemano
+
+- **Solo direcciones con número de calle.** Una calle sin numeración no permite guardar. Hay que
+  elegir la dirección de la lista de sugerencias: si se escribe encima sin volver a elegir, el campo
+  pierde su coordenada y vuelve a pedir que se seleccione.
+- **Banco Estado + Cuenta Rut** llena el número de cuenta con el RUT sin puntos ni dígito
+  verificador, y ese es el valor que se guarda aunque se escriba otro a mano.
+
+## Los catálogos son una foto con fecha
+
+Bancos, tipos de cuenta y empresas vienen de un snapshot de la base de desarrollo, versionado en
+`datos/catalogos.json`, con su fecha y origen anotados. La pantalla de inicio muestra esa fecha.
+
+Esto tiene una consecuencia: **una empresa o un banco creados después del snapshot no se pueden
+seleccionar** hasta regenerarlo. Es el precio de que el proyecto no dependa de la base real.
+
+## Para qué sirve después: el volcado
+
+El esquema local espeja las tablas de destino, con **los nombres físicos de PostgreSQL**:
+
+| Tabla local | Tabla real de destino |
+|---|---|
+| `usuario_empresa_capturado` | `usuario_empresa` |
+| `preferencia_persona_capturada` | `preferencia_persona` (tramos del pasajero) |
+| `ruta_capturada` | `ruta` (tramos del conductor) |
+
+**La regla es mecánica: se vuelca toda columna que NO empiece con `captura_`.**
+
+El volcado en sí **no es parte de este proyecto**. Quien lo implemente debe saber que `ruta` tiene
+columnas `NOT NULL` que esta captura no toma (`descriptor`, `fecha`, `distance`, `estado_id`,
+`tarifa_por_persona`), porque son datos de la operación del viaje y no del alta de la persona. El
+detalle completo, columna por columna, está en [`docs/columnas-destino.md`](docs/columnas-destino.md).
+
+## Desarrollo
+
+```bash
+npm run dev        # servidor con recarga + Vite en :4501
+npm test           # 94 tests: backend (node:test) + interfaz (Vitest)
+npm run coverage   # cobertura de ambas suites
+```
+
+### Qué cubren los tests y qué no
+
+Cobertura actual: **97% del backend** y **94% de la interfaz**, sobre el mínimo de 80% del proyecto.
+
+Lo que queda fuera, a propósito:
+
+- **El SDK real de Google.** Los tests usan un doble que reproduce `Autocomplete`, `place_changed` y
+  `getPlace()`. Que Google devuelva `street_number` para una dirección concreta no se puede afirmar
+  sin llamar a Google, y un test que depende de la red y de una clave con cuota no es una red de
+  seguridad. Lo que sí se verifica es que el componente le pide `street_address` al SDK y que deriva
+  bien la numeración de los `address_components`.
+- **El servido del bundle estático** (`npm run build` + ruta comodín). Se verifica a mano; un test
+  que levanta el build completo costaría más de lo que protege.
+- **Que los mensajes sigan iguales a los de `autowebapp`.** Se contrastaron a mano el 2026-09-13 (11
+  de 11 idénticos carácter a carácter) y quedó anotado en `compartido/validacion-perfil.js`. No hay
+  nada automático que lo detecte, porque los dos proyectos son independientes a propósito: si alguien
+  cambia un mensaje allá, hay que cambiarlo aquí.

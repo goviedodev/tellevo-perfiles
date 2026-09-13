@@ -1,0 +1,77 @@
+# AGENTS.md - captura-perfiles
+
+Herramienta auxiliar, no forma parte de la arquitectura core de Tellevo.
+Captura offline de perfiles de conductor y pasajero con sus tramos de IDA y VUELTA.
+Instalación y uso: `README.md`. Columnas de destino: `docs/columnas-destino.md`.
+
+## Lo que hay que entender antes de tocar el código
+
+### 1. Este proyecto es independiente a propósito
+
+No importa nada de `autowebapp` ni de `core-empresas`, y no debe hacerlo. Se instala en máquinas que
+no tienen el monorepo. Las reglas de negocio están **copiadas**, no compartidas, y cada copia lleva
+anotado su origen con archivo y fecha de contraste.
+
+La contrapartida: si una regla cambia en `autowebapp`, aquí no se entera nadie. Al tocar validaciones,
+volver a contrastar contra `autowebapp/lib/autowebapp_web/conductor/editar_perfil_live.ex`.
+
+### 2. Los nombres de columna son los FISICOS de PostgreSQL
+
+Las entidades JPA de `core-empresas` declaran `numeroCuenta`, `txtOrigen`, `txtDestino`,
+`NOMBRE_CORTO`. Hibernate los convierte y en la base son `numero_cuenta`, `txt_origen`,
+`txt_destino`, `nombre_corto`.
+
+**El esquema local usa el nombre físico.** Consultar la base citando el nombre de la anotación falla
+con `column "NOMBRE_CORTO" does not exist`. Verificado el 2026-09-13 contra `information_schema`.
+
+### 3. La convención `captura_` es la regla de volcado
+
+Toda columna que NO empieza con `captura_` se vuelca tal cual a su tabla real. Las que sí, no.
+Si agregas una columna, el prefijo (o su ausencia) es la decisión de diseño, no un detalle de estilo.
+Hay un test que lo verifica sobre las tres tablas: `test/servidor/esquema.test.js`.
+
+### 4. Bloqueo duro por numeración, con doble guarda
+
+Una dirección sin `street_number` no permite guardar, sin excepciones. Es la decisión de `autowebapp`
+del 2026-08-16, que no dejó grandfathering ni para direcciones ya guardadas.
+
+El navegador restringe las sugerencias a `street_address` y deriva `tieneNumeracion`; **el servidor lo
+vuelve a exigir**. No quites la segunda guarda: el DOM no es fuente de verdad y una solicitud puede
+llegar sin pasar por la interfaz.
+
+### 5. La VUELTA es la IDA invertida, no la IDA otra vez
+
+`compartido/tramos.js` hereda **cruzado**: origen ← destino, destino ← origen. Es la corrección de
+BUG-016 (ver `SPECS.md` del monorepo). Una herencia campo a campo es el defecto, no la simplificación.
+
+### 6. El `Autocomplete` de Google se ata a un NODO del DOM
+
+Si ese nodo se reemplaza (por ejemplo forzando un `key` en el `<input>`), el autocompletado queda
+atado a un nodo muerto y **deja de emitir sin ningún error visible**. Por eso el input de
+`CampoDireccion` es controlado y su nodo estable, y `BloqueTramos` le pasa un `key` por campo para
+que al cambiar de pestaña se remonte entero. Ya se rompió una vez durante el desarrollo.
+
+## Comandos
+
+| Qué | Comando |
+|---|---|
+| Desarrollo | `npm run dev` |
+| Tests | `npm test` |
+| Cobertura | `npm run coverage` |
+| Build y arranque | `npm run build && npm start` |
+
+## Regenerar el snapshot de catálogos
+
+`datos/catalogos.json` es una foto con fecha de `bancos`, `tipo_cuenta` y `empresa` de la base de
+desarrollo (asus, `192.168.100.14:17432`). Para actualizarla hay que consultar esa base y regenerar
+el archivo conservando la forma (`origen`, `fecha_snapshot`, `bancos`, `tipo_cuenta`, `empresas`).
+
+Los identificadores **no se inventan ni se renumeran**: son los de la base real, y es lo único que
+hace que lo capturado sirva para volcar.
+
+## Fuera de alcance
+
+- El volcado a las tablas reales.
+- Foto de perfil.
+- Horario, días de viaje, asientos, tarifa, distancia y polilínea de la ruta.
+- Autenticación. El operador de la máquina es de confianza y el servicio escucha en `127.0.0.1`.
