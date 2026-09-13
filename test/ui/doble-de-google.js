@@ -53,10 +53,20 @@ export function instalarGoogleFalso() {
 
   return {
     instancias,
-    /** Elige una sugerencia en el campo cuyo id se indica. */
+    /**
+     * Elige una sugerencia en el campo cuyo id se indica.
+     *
+     * Se toma la instancia VIVA más reciente: al cambiar de pestaña o remontar
+     * el formulario quedan instancias atadas a nodos ya desconectados, y elegir
+     * sobre una de esas no produce ningún efecto visible ni ningún error, solo
+     * un test que falla sin decir por qué.
+     */
     elegirEn(identificador, lugar) {
-      const instancia = instancias.find((i) => i.input.id === identificador);
-      if (!instancia) throw new Error(`No hay autocompletado en #${identificador}`);
+      const vivas = instancias.filter(
+        (i) => i.input.id === identificador && i.input.isConnected,
+      );
+      const instancia = vivas.at(-1);
+      if (!instancia) throw new Error(`No hay autocompletado vivo en #${identificador}`);
       instancia.elegir(lugar);
     },
   };

@@ -104,7 +104,9 @@ describe("Formulario de perfil", () => {
     await completarPasajero(usuario, google);
     await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
 
-    await screen.findByText("Perfil guardado.");
+    await screen.findByRole("dialog");
+    await usuario.click(screen.getByRole("button", { name: "Capturar otro" }));
+
     expect(screen.getByLabelText("Email")).toHaveValue("");
     expect(screen.getByLabelText("Empresa")).toHaveValue("82");
   });
@@ -203,14 +205,38 @@ describe("Formulario de perfil", () => {
     expect(screen.getByLabelText("Dirección de origen")).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("un alta exitosa confirma y muestra las advertencias", async () => {
+  test("un alta exitosa abre el modal de confirmación en los dos formularios", async () => {
+    for (const tipo of ["conductor", "pasajero"]) {
+      const usuario = userEvent.setup();
+      vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({ uuid: "abc", advertencias: [] }),
+      });
+
+      montar(tipo);
+      if (tipo === "conductor") await completarConductor(usuario, google);
+      else await completarPasajero(usuario, google);
+      await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+      const modal = await screen.findByRole("dialog");
+      expect(modal).toHaveTextContent("Perfil guardado");
+      expect(modal).toHaveTextContent(tipo);
+      expect(modal).toHaveAttribute("aria-modal", "true");
+
+      document.body.innerHTML = "";
+      vi.restoreAllMocks();
+    }
+  });
+
+  test("el modal muestra las advertencias que vinieron con el guardado", async () => {
     const usuario = userEvent.setup();
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 201,
       json: async () => ({
         uuid: "abc",
-        advertencias: ["Ese celular ya fue capturado en esta instalación."],
+        advertencias: ["Ese RUT ya fue capturado en esta instalación."],
       }),
     });
 
@@ -218,11 +244,87 @@ describe("Formulario de perfil", () => {
     await completarPasajero(usuario, google);
     await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
 
-    expect(await screen.findByText("Perfil guardado.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Ese celular ya fue capturado en esta instalación."),
-    ).toBeInTheDocument();
+    const modal = await screen.findByRole("dialog");
+    expect(modal).toHaveTextContent("Ese RUT ya fue capturado en esta instalación.");
+  });
+
+  test("el foco queda en el botón del modal, para cerrarlo con Enter", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ uuid: "abc", advertencias: [] }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await screen.findByRole("dialog");
+    expect(screen.getByRole("button", { name: "Capturar otro" })).toHaveFocus();
+  });
+
+  test("al cerrar el modal, el formulario queda limpio y listo para el siguiente", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ uuid: "abc", advertencias: [] }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await screen.findByRole("dialog");
+    await usuario.click(screen.getByRole("button", { name: "Capturar otro" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveValue("");
+    expect(screen.getByLabelText("Dirección de origen")).toHaveValue("");
+    // La empresa sigue puesta: la persona siguiente es de la misma.
+    expect(screen.getByLabelText("Empresa")).toHaveValue("82");
+  });
+
+  test("Escape cierra el modal", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ uuid: "abc", advertencias: [] }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    await screen.findByRole("dialog");
+    await usuario.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("un clic dentro del cuadro no cierra el modal", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ uuid: "abc", advertencias: [] }),
+    });
+
+    montar("pasajero");
+    await completarPasajero(usuario, google);
+    await usuario.click(screen.getByRole("button", { name: "Guardar perfil" }));
+
+    const modal = await screen.findByRole("dialog");
+    await usuario.click(screen.getByText("Perfil guardado"));
+
+    expect(modal).toBeInTheDocument();
+  });
+
+  test("mientras no se guarde nada, no hay modal", () => {
+    montar("conductor");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
@@ -231,6 +333,24 @@ async function completarPasajero(usuario, google) {
   await usuario.type(screen.getByLabelText("Nombre"), "Luis");
   await usuario.type(screen.getByLabelText("Apellido"), "Soto");
   await usuario.type(screen.getByLabelText("Celular"), "912345678");
+
+  await waitFor(() => expect(google.instancias.length).toBeGreaterThanOrEqual(2));
+  google.elegirEn("ida-origen", lugarFalso("Casa 100"));
+  google.elegirEn("ida-destino", lugarFalso("Oficina 200"));
+
+  await usuario.click(screen.getByRole("tab", { name: "VUELTA" }));
+  await usuario.click(screen.getByRole("tab", { name: "IDA" }));
+}
+
+async function completarConductor(usuario, google) {
+  await usuario.type(screen.getByLabelText("Email"), "ana@tellevoapp.cl");
+  await usuario.type(screen.getByLabelText("Nombre"), "Ana");
+  await usuario.type(screen.getByLabelText("Apellido"), "Pérez");
+  await usuario.type(screen.getByLabelText("Celular"), "912345678");
+  await usuario.type(screen.getByLabelText("RUT"), "12345678-9");
+  await usuario.selectOptions(screen.getByLabelText("Banco"), "7");
+  await usuario.selectOptions(screen.getByLabelText("Tipo de cuenta"), "1");
+  await usuario.type(screen.getByLabelText("Número de cuenta"), "00012345");
 
   await waitFor(() => expect(google.instancias.length).toBeGreaterThanOrEqual(2));
   google.elegirEn("ida-origen", lugarFalso("Casa 100"));

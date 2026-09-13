@@ -121,6 +121,9 @@ ${B}REGLAS QUE CONVIENE SABER ANTES DE EMPEZAR${N}
   Email y celular no se pueden repetir: al guardar se comprueban contra la base y, si
   alguno ya está, el perfil se rechaza. Un RUT repetido solo avisa.
 
+  Al guardar aparece un cuadro de confirmación que hay que cerrar. Es a propósito: sin
+  ese acuse quedan dudas de si se guardó, y la duda termina en un duplicado.
+
   Esa comprobación es contra ESTA instalación. Si el celular ya existe en la base real
   de Tellevo, se detectará recién al volcar: este proyecto no puede consultarla.
 

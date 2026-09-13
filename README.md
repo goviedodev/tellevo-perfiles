@@ -99,7 +99,9 @@ sqlite3 datos/captura.db "SELECT name, lastname, email, celular FROM usuario_emp
 2. Completa los datos de la persona (y los bancarios, si es conductor).
 3. Completa las direcciones de la **IDA**; al pasar a **VUELTA**, aparece propuesta invertida
    (el destino de la ida es el origen de la vuelta) y se puede cambiar.
-4. Guarda. **Ver capturados** muestra todo lo que lleva esta instalación.
+4. Guarda. Un cuadro confirma que quedó registrado; al cerrarlo el formulario queda listo para la
+   persona siguiente, con la empresa todavía elegida. **Ver capturados** muestra todo lo que lleva
+   esta instalación.
 
 ### Reglas que conviene saber de antemano
 

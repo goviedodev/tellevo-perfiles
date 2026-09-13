@@ -7,6 +7,7 @@ import { usarFormularioPerfil } from "../ganchos/usarFormularioPerfil.js";
 import CampoTexto from "./CampoTexto.jsx";
 import CampoSelector from "./CampoSelector.jsx";
 import BloqueTramos from "./BloqueTramos.jsx";
+import ModalGuardado from "./ModalGuardado.jsx";
 
 export default function FormularioPerfil({
   tipoPerfil,
@@ -45,17 +46,11 @@ export default function FormularioPerfil({
       </header>
 
       {formulario.resultado && (
-        <div className="exito" role="status">
-          <p>Perfil guardado.</p>
-          {formulario.resultado.advertencias?.map((advertencia) => (
-            <p key={advertencia} className="advertencia">
-              {advertencia}
-            </p>
-          ))}
-          <button type="button" className="enlace" onClick={formulario.limpiarResultado}>
-            Capturar otro
-          </button>
-        </div>
+        <ModalGuardado
+          tipoPerfil={tipoPerfil}
+          advertencias={formulario.resultado.advertencias}
+          alCerrar={formulario.limpiarResultado}
+        />
       )}
 
       {formulario.erroresGenerales.length > 0 && (
