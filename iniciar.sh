@@ -6,11 +6,7 @@
 # faltan, prepara el .env la primera vez, construye el bundle si no está o si el
 # código cambió, y levanta el servidor.
 #
-# Uso:
-#   ./iniciar.sh              arranca (construyendo si hace falta)
-#   ./iniciar.sh --recompilar fuerza reconstruir el bundle
-#   ./iniciar.sh --sin-abrir  no abre el navegador
-#   ./iniciar.sh --ayuda
+# Corre './iniciar.sh --ayuda' para la guía completa.
 
 set -euo pipefail
 
@@ -29,7 +25,120 @@ ambar() { printf '\033[33m%s\033[0m\n' "$*"; }
 paso()  { printf '\033[1m==>\033[0m %s\n' "$*"; }
 
 ayuda() {
-  sed -n '3,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  local N B
+  N=$'\033[0m'; B=$'\033[1m'
+
+  cat <<AYUDA
+${B}captura-perfiles${N} - captura de perfiles de conductor y pasajero, sin el stack del proyecto
+
+Sirve para inscribir personas en terreno: una jornada en una empresa, un notebook
+sin acceso a la red del proyecto, cualquier máquina prestada. Guarda todo en un
+archivo SQLite local con la misma forma que las tablas reales de Tellevo, para que
+después se pueda volcar sin transformar nada.
+
+${B}ARRANCAR${N}
+
+  ./iniciar.sh                Arranca la aplicación. Es lo único que necesita saber
+                              quien va a capturar.
+
+                              Hace por su cuenta todo lo que haga falta: comprueba
+                              la versión de Node, instala dependencias si es la
+                              primera vez, crea el .env, reconstruye la página si el
+                              código cambió, levanta el servidor y abre el navegador.
+
+  ./iniciar.sh --recompilar   Reconstruye la página aunque no haya cambiado nada.
+                              Úsalo si la pantalla se ve rara o quedó a medias.
+
+  ./iniciar.sh --sin-abrir    No abre el navegador. Para máquinas sin entorno
+                              gráfico o cuando ya tienes la pestaña abierta.
+
+  ./iniciar.sh --ayuda        Esto.
+
+  Para detener la aplicación: Ctrl+C
+
+${B}CONFIGURACION (archivo .env)${N}
+
+  El script crea el .env la primera vez, copiándolo de .env.example, y se detiene
+  para que lo completes. Estas son sus variables:
+
+  CAPTURA_GOOGLE_MAPS_API_KEY   ${B}Obligatoria.${N} Clave de Google Maps con la librería
+                                Places habilitada. Sin ella no se pueden capturar
+                                direcciones y, por lo tanto, no se puede guardar
+                                ningún perfil.
+
+                                Usa una clave propia de este proyecto, no la de
+                                autowebapp, y ponle un tope de cuota en la consola
+                                de Google.
+
+  CAPTURA_INSTALACION           Nombre de esta máquina. Queda guardado en cada
+                                registro y es lo único que después permite saber de
+                                qué notebook vino cada persona cuando se junten los
+                                archivos de varias. Ponle uno de verdad.
+
+  CAPTURA_DB_PATH               Dónde vive el archivo de la jornada.
+                                Por defecto: datos/captura.db
+
+  CAPTURA_PORT                  Puerto. Por defecto: 4500
+
+  CAPTURA_HOST                  Interfaz de escucha. Por defecto 127.0.0.1, o sea
+                                solo esta máquina. Cambiarlo expone en la red datos
+                                que incluyen RUT, cuentas bancarias y direcciones de
+                                domicilio, y no hay ninguna contraseña delante.
+
+${B}EL ARCHIVO DE LA JORNADA${N}
+
+  Todo lo capturado vive en UN SOLO archivo (datos/captura.db por defecto), que no
+  se versiona en Git porque lleva datos personales reales.
+
+  ${B}Respáldalo tú.${N} Basta con copiarlo:
+
+      cp datos/captura.db ~/respaldos/captura-\$(date +%F-%H%M).db
+
+  Para mirarlo sin la interfaz:
+
+      sqlite3 datos/captura.db "SELECT name, lastname, email FROM usuario_empresa_capturado;"
+
+${B}DOS REGLAS QUE CONVIENE SABER ANTES DE EMPEZAR${N}
+
+  Solo direcciones con número de calle. Una calle sin numeración no deja guardar, y
+  hay que elegir la dirección de la lista de sugerencias: si se escribe encima sin
+  volver a elegir, el campo pierde su coordenada y vuelve a pedirla.
+
+  Banco Estado + Cuenta Rut llena el número de cuenta con el RUT sin puntos ni
+  dígito verificador, y ese es el valor que se guarda aunque se escriba otro.
+
+${B}LOS CATALOGOS SON UNA FOTO CON FECHA${N}
+
+  Bancos, tipos de cuenta y empresas vienen de un snapshot de la base de desarrollo,
+  guardado en datos/catalogos.json con su fecha. La pantalla de inicio la muestra.
+
+  Una empresa o un banco creados después de esa fecha no se podrán seleccionar hasta
+  regenerar el snapshot.
+
+${B}PARA DESARROLLAR${N}
+
+  npm run dev        Servidor con recarga automática más Vite en el puerto 4501.
+                     Es lo que se usa al cambiar el código, no ./iniciar.sh.
+
+  npm test           Toda la suite: backend con node:test e interfaz con Vitest.
+
+  npm run coverage   Lo mismo, midiendo cobertura.
+
+  npm run build      Construye la página. ./iniciar.sh ya lo hace solo.
+
+  npm start          Levanta el servidor sin construir ni comprobar nada.
+
+${B}DONDE MIRAR${N}
+
+  README.md                  Instalación y uso.
+  AGENTS.md                  Lo que hay que entender antes de tocar el código.
+  docs/columnas-destino.md   A qué columna real va a parar cada dato.
+
+${B}REQUISITOS${N}
+
+  Node ${NODE_MINIMO_MAYOR}.${NODE_MINIMO_MENOR} o superior (probado en 24) y conexión a internet mientras se
+  captura, porque el autocompletado de direcciones es de Google.
+AYUDA
   exit 0
 }
 
@@ -37,7 +146,7 @@ for argumento in "$@"; do
   case "$argumento" in
     --recompilar) RECOMPILAR=1 ;;
     --sin-abrir)  ABRIR=0 ;;
-    --ayuda|-h)   ayuda ;;
+    --ayuda|--help|-h) ayuda ;;
     *)
       rojo "Opción desconocida: $argumento"
       echo "Corre './iniciar.sh --ayuda' para ver las opciones."

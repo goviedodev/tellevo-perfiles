@@ -36,7 +36,7 @@ página solo si el código cambió, levanta el servidor y abre el navegador.
 | `./iniciar.sh` | Arranca, construyendo si hace falta. |
 | `./iniciar.sh --recompilar` | Fuerza reconstruir la página. |
 | `./iniciar.sh --sin-abrir` | No abre el navegador. |
-| `./iniciar.sh --ayuda` | Las opciones. |
+| `./iniciar.sh --ayuda` | Guía completa: opciones, variables del `.env`, respaldo del archivo, reglas de captura y comandos de desarrollo. También `--help` y `-h`. |
 
 Para detener: `Ctrl+C`.
 
