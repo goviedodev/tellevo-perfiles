@@ -55,6 +55,7 @@ que al cambiar de pestaña se remonte entero. Ya se rompió una vez durante el d
 
 | Qué | Comando |
 |---|---|
+| Arrancar (lo que usa el operador) | `./iniciar.sh` |
 | Desarrollo | `npm run dev` |
 | Tests | `npm test` |
 | Cobertura | `npm run coverage` |

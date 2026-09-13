@@ -16,18 +16,41 @@ después sea directo.
 - **Conexión a internet** durante la captura. El autocompletado de direcciones es de Google: sin
   conexión no se pueden capturar direcciones y, por lo tanto, no se puede guardar ningún perfil.
 
-## Instalación
+## Instalación y arranque
 
 ```bash
 git clone <este-repositorio> captura-perfiles
 cd captura-perfiles
+./iniciar.sh
+```
+
+La primera vez el script instala las dependencias, crea el `.env` y se detiene para que pongas la
+clave de Google Maps. Editas el `.env`, vuelves a correrlo y queda escuchando en
+<http://127.0.0.1:4500>.
+
+En los arranques siguientes basta con `./iniciar.sh`: comprueba la versión de Node, reconstruye la
+página solo si el código cambió, levanta el servidor y abre el navegador.
+
+| | |
+|---|---|
+| `./iniciar.sh` | Arranca, construyendo si hace falta. |
+| `./iniciar.sh --recompilar` | Fuerza reconstruir la página. |
+| `./iniciar.sh --sin-abrir` | No abre el navegador. |
+| `./iniciar.sh --ayuda` | Las opciones. |
+
+Para detener: `Ctrl+C`.
+
+<details>
+<summary>Los mismos pasos a mano, si prefieres</summary>
+
+```bash
 npm install
 cp .env.example .env      # y edita .env, ver abajo
 npm run build
 npm start
 ```
 
-Queda escuchando en <http://127.0.0.1:4500>.
+</details>
 
 ## Configuración (`.env`)
 
