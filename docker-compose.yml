@@ -1,0 +1,37 @@
+# Captura de perfiles Tellevo en Docker.
+#
+# Uso en la máquina destino:
+#   1. cp .env.example .env      y completar CAPTURA_GOOGLE_MAPS_API_KEY
+#                                y CAPTURA_INSTALACION (nombre de esa máquina).
+#   2. docker compose up -d --build
+#   3. Abrir http://localhost:4500
+#
+# La base SQLite queda en ./datos/captura.db del host (bind mount), que es el
+# archivo que después se junta con el de las otras máquinas.
+
+services:
+  captura-perfiles:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tellevo/captura-perfiles:latest
+    container_name: captura-perfiles
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Fijos para el contenedor: no los cambies desde .env.
+      CAPTURA_HOST: 0.0.0.0
+      CAPTURA_PORT: 4500
+      CAPTURA_DB_PATH: /app/datos/captura.db
+      # Con defectos; .env los pisa si los define.
+      CAPTURA_INSTALACION: ${CAPTURA_INSTALACION:-notebook-sin-nombre}
+      CAPTURA_EMPRESA_POR_DEFECTO: ${CAPTURA_EMPRESA_POR_DEFECTO:-82}
+      CAPTURA_GOOGLE_MAPS_API_KEY: ${CAPTURA_GOOGLE_MAPS_API_KEY:-}
+    ports:
+      # Solo local por defecto, igual que el proyecto sin Docker. Para abrirlo a
+      # la red cambia a "4500:4500".
+      - "127.0.0.1:${CAPTURA_PORT_HOST:-4500}:4500"
+    volumes:
+      - ./datos:/app/datos

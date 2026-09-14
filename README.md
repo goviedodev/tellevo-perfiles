@@ -52,6 +52,24 @@ npm start
 
 </details>
 
+### Con Docker
+
+Para una máquina donde no quieres instalar Node (o ya tiene Docker), el repositorio trae un
+`Dockerfile` y un `docker-compose.yml`:
+
+```bash
+cp .env.example .env      # completa CAPTURA_GOOGLE_MAPS_API_KEY y CAPTURA_INSTALACION
+docker compose up -d --build
+```
+
+Queda escuchando en <http://127.0.0.1:4500>. La base SQLite se escribe en `./datos/captura.db` del
+host, así que es el mismo archivo que se respalda y se junta con el de las otras máquinas. Para
+detener: `docker compose down` (la base no se borra). Para abrirlo a la red local, cambia el puerto
+del `docker-compose.yml` de `127.0.0.1:4500:4500` a `4500:4500`.
+
+Dentro del contenedor `CAPTURA_HOST`, `CAPTURA_PORT` y `CAPTURA_DB_PATH` van fijos; el resto de las
+variables se lee del `.env` como siempre.
+
 ## Configuración (`.env`)
 
 | Variable | Para qué | Por defecto |
