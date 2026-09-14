@@ -20,7 +20,18 @@ if (!claveMaps.ok) {
   console.warn(`[captura-perfiles] AVISO: ${claveMaps.mensaje}`);
 }
 
-const bd = abrirBaseDeDatos(configuracion);
+let bd;
+try {
+  bd = abrirBaseDeDatos(configuracion);
+} catch (error) {
+  // Mejor no arrancar que arrancar y reventar al guardar, con la jornada a
+  // medias y alguien esperando enfrente.
+  console.error(`[captura-perfiles] No se pudo preparar la base de datos.`);
+  console.error(`[captura-perfiles] ${error.message}`);
+  console.error(`[captura-perfiles] Archivo: ${configuracion.rutaBd}`);
+  process.exit(1);
+}
+
 const aplicacion = crearAplicacion({ bd, configuracion });
 
 aplicacion.listen(configuracion.puerto, configuracion.host, () => {

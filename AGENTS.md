@@ -87,6 +87,20 @@ Las dos comprobaciones corren juntas y devuelven sus errores en la misma respues
 Ojo: la unicidad es **local**. Un celular que ya exista en `tellevoappdb` solo lo detectará el volcado,
 donde `core-empresas` responde `CELULAR_DUPLICADO`.
 
+### 8. Un cambio de esquema exige una migración, no un aviso
+
+`CREATE TABLE IF NOT EXISTS` no toca una tabla que ya existe con otra forma. Sin migración, una
+versión nueva del código arranca sin quejarse y revienta recién al guardar, con la jornada a medias.
+Ya pasó al pasar de v1 a v2.
+
+Para cambiar el esquema: sube `VERSION_ESQUEMA` en `esquema.js` y agrega la entrada correspondiente
+en `MIGRACIONES` (`server/bd/migraciones.js`). Cada migración corre en una transacción y se respalda
+el archivo antes.
+
+`test/servidor/migraciones.test.js` congela el esquema v1 escrito a mano, a propósito: el test
+comprueba que el código NUEVO se entiende con un archivo VIEJO, así que la forma vieja no puede
+importarse del código actual.
+
 ## Comandos
 
 | Qué | Comando |

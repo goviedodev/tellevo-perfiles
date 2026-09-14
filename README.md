@@ -81,7 +81,16 @@ permite saber de qué notebook vino cada registro cuando se junten los archivos.
 Todo lo capturado vive en **un solo archivo** (`datos/captura.db` por defecto), que **no se versiona**:
 lleva RUT, datos bancarios y direcciones de domicilio de personas reales.
 
-**Respáldalo tú.** Basta con copiarlo; no hay nada más que guardar:
+### Actualizar el código con una jornada dentro
+
+El archivo sobrevive a las actualizaciones: al arrancar, el proyecto detecta si el esquema quedó
+atrás y lo migra solo, dejando antes un respaldo junto al archivo
+(`captura.db.v1-2026-09-13T...`). Lo informa en la consola.
+
+Si algo sale mal, la migración no deja la base a medias -va en una transacción- y el respaldo previo
+queda ahí para volver.
+
+**Respáldalo tú igual.** Basta con copiarlo; no hay nada más que guardar:
 
 ```bash
 cp datos/captura.db ~/respaldos/captura-$(date +%F-%H%M).db

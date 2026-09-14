@@ -10,3 +10,5 @@ datos/*.db
 datos/*.db-journal
 datos/*.db-wal
 datos/*.db-shm
+# Respaldos que deja la migración del esquema: mismo contenido sensible.
+datos/*.db.v*

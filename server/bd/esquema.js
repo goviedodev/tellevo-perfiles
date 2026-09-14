@@ -27,6 +27,8 @@
  * esquema existe para evitar.
  */
 
+import { migrar, versionRegistrada } from "./migraciones.js";
+
 // 2: las coordenadas pasaron de REAL a TEXT y se agregaron las columnas de
 // dirección exacta. Una base creada con la versión 1 no es compatible.
 export const VERSION_ESQUEMA = 2;
@@ -146,20 +148,39 @@ export const SENTENCIAS_ESQUEMA = [
   `CREATE INDEX IF NOT EXISTS idx_perfil_rut ON usuario_empresa_capturado (rut)`,
 ];
 
-/** Aplica el esquema. Idempotente: se puede llamar en cada arranque. */
-export function aplicarEsquema(bd) {
+/**
+ * Aplica el esquema y migra si hace falta. Idempotente: se llama en cada
+ * arranque.
+ *
+ * El orden importa. `CREATE TABLE IF NOT EXISTS` no toca una tabla que ya
+ * existe con otra forma, así que crear no basta: después hay que preguntarle a
+ * la base en qué versión está y llevarla a la vigente. Sin esto, una versión
+ * nueva del código arranca sin quejarse y revienta recién al guardar.
+ *
+ * @param {object} bd
+ * @param {string|null} rutaArchivo para respaldar antes de migrar
+ * @returns {string[]} migraciones aplicadas, para informarlas en el arranque
+ */
+export function aplicarEsquema(bd, rutaArchivo = null) {
   bd.exec("PRAGMA foreign_keys = ON");
-  for (const sentencia of SENTENCIAS_ESQUEMA) {
-    bd.exec(sentencia);
-  }
 
-  const registrada = bd
-    .prepare("SELECT version FROM captura_version_esquema LIMIT 1")
-    .get();
+  const version = versionRegistrada(bd);
+  const esBaseNueva = version === 0;
 
-  if (!registrada) {
+  crearTablas(bd);
+
+  if (esBaseNueva) {
     bd.prepare(
       "INSERT INTO captura_version_esquema (version, aplicada_en) VALUES (?, ?)",
     ).run(VERSION_ESQUEMA, new Date().toISOString());
+    return [];
+  }
+
+  return migrar(bd, VERSION_ESQUEMA, () => crearTablas(bd), rutaArchivo);
+}
+
+function crearTablas(bd) {
+  for (const sentencia of SENTENCIAS_ESQUEMA) {
+    bd.exec(sentencia);
   }
 }

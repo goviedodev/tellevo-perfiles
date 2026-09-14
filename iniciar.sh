@@ -96,7 +96,10 @@ ${B}EL ARCHIVO DE LA JORNADA${N}
   Todo lo capturado vive en UN SOLO archivo (datos/captura.db por defecto), que no
   se versiona en Git porque lleva datos personales reales.
 
-  ${B}Respáldalo tú.${N} Basta con copiarlo:
+  Al actualizar el código, si el esquema quedó atrás el proyecto migra el archivo
+  solo al arrancar, dejando antes un respaldo a su lado y avisándolo en consola.
+
+  ${B}Respáldalo tú igual.${N} Basta con copiarlo:
 
       cp datos/captura.db ~/respaldos/captura-\$(date +%F-%H%M).db
 
