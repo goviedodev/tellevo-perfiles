@@ -1,5 +1,9 @@
 # captura-perfiles
 
+> **Descripcion corta:** Instalación y uso de `captura-perfiles`, una página local para capturar perfiles de conductor y pasajero con sus tramos de IDA y VUELTA.
+>
+> **Descripcion larga:** Guarda todo en un SQLite local cuyo esquema espeja las tablas reales de Tellevo, pensado para jornadas de inscripción sin acceso al stack. Cubre requisitos, instalación y arranque, configuración del `.env` (clave de Google Maps y etiqueta de instalación), el archivo de la jornada, el uso, las reglas de validación, los catálogos como foto con fecha, el volcado posterior y el desarrollo con sus tests.
+
 Página local para capturar perfiles de conductor y de pasajero de Tellevo, con sus tramos de IDA y
 VUELTA, cuando no se puede levantar el stack del proyecto: una jornada de inscripción en una empresa,
 un notebook sin acceso a la red del proyecto, cualquier máquina prestada.
